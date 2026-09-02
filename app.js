@@ -1446,7 +1446,7 @@ function initPfFilters() {
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
     
-    if (pfFilterMonth && (!pfFilterMonth.value || pfFilterMonth.value === '')) {
+    if (pfFilterMonth) {
         pfFilterMonth.value = currentMonth;
     }
     
@@ -1977,6 +1977,17 @@ function showModule(moduleName) {
     } else if (moduleName === 'personales') {
         personalFinancesContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
+        
+        // Abrir siempre en el mes actual y año actual
+        const now = new Date();
+        if (pfFilterMonth) {
+            pfFilterMonth.value = now.getMonth();
+        }
+        if (pfFilterYear) {
+            populatePfYearFilter(now.getFullYear());
+            pfFilterYear.value = now.getFullYear();
+        }
+
         updateSpaceBadgeUI('personales');
         updateModulePermissionUI('personales');
         renderPersonalFinances();
@@ -1985,26 +1996,29 @@ function showModule(moduleName) {
     updateCopilotVisibility();
 }
 
+let isCloningPfExpenses = false;
+
 async function checkAndClonePfExpenses(selYear, selMonth) {
-    if (personalExpenses.length === 0) return false;
+    if (isCloningPfExpenses) return false;
+    if (!personalExpenses || personalExpenses.length === 0) return false;
     
-    // 1. Filtrar los gastos que pertenecen al mes/aio seleccionado
-    const currentMonthExpenses = personalExpenses.filter(e => {
-        if (!e.fecha) return false;
+    // 1. Filtrar los gastos fijos que pertenecen al mes/año seleccionado
+    const currentMonthFixedExpenses = personalExpenses.filter(e => {
+        if (!e.fecha || e.tipo !== 'fijo') return false;
         const [y, m] = e.fecha.split('-').map(Number);
         return y === selYear && (m - 1) === selMonth;
     });
     
-    // Si ya hay gastos en este mes, no hacemos nada
-    if (currentMonthExpenses.length > 0) return false;
+    // Si ya hay gastos fijos en este mes, no clonar nada para evitar duplicados
+    if (currentMonthFixedExpenses.length > 0) return false;
     
-    // 2. Buscar el mes m!s cercano en el pasado que contenga gastos
+    // 2. Buscar el mes más cercano en el pasado que contenga gastos fijos
     let bestPastYear = -1;
     let bestPastMonth = -1;
     let maxTimeVal = -1;
     
     personalExpenses.forEach(e => {
-        if (!e.fecha) return;
+        if (!e.fecha || e.tipo !== 'fijo') return;
         const [y, m] = e.fecha.split('-').map(Number);
         const mIdx = m - 1;
         
@@ -2018,63 +2032,92 @@ async function checkAndClonePfExpenses(selYear, selMonth) {
         }
     });
     
-    // Si no se encontro ningun periodo anterior con datos, salir
+    // Si no se encontró ningún periodo anterior con gastos fijos, salir
     if (maxTimeVal === -1) return false;
     
-    // 3. Obtener los gastos del periododo origen
-    const sourceExpenses = personalExpenses.filter(e => {
-        if (!e.fecha) return false;
+    // 3. Obtener ÚNICAMENTE los gastos FIJOS del periodo origen (NO variables)
+    const sourceFixedExpenses = personalExpenses.filter(e => {
+        if (!e.fecha || e.tipo !== 'fijo') return false;
         const [y, m] = e.fecha.split('-').map(Number);
         return y === bestPastYear && (m - 1) === bestPastMonth;
     });
     
-    if (sourceExpenses.length === 0) return false;
+    if (sourceFixedExpenses.length === 0) return false;
     
-    // 4. Clonar gastos al nuevo periododo
-    const clonedExpenses = [];
-    const targetMonthStr = String(selMonth + 1).padStart(2, '0');
-    const targetPeriodKey = `${selYear}-${targetMonthStr}`;
-    
-    // Obtener ultimo dia del mes destino
-    const lastDayOfTargetMonth = new Date(selYear, selMonth + 1, 0).getDate();
-    
-    sourceExpenses.forEach(e => {
-        let origDay = 1;
-        if (e.fecha) {
-            const parts = e.fecha.split('-');
-            origDay = parseInt(parts[2]) || 1;
-        }
+    isCloningPfExpenses = true;
+    try {
+        // 4. Clonar exclusivamente los gastos fijos al nuevo periodo
+        const clonedExpenses = [];
+        const targetMonthStr = String(selMonth + 1).padStart(2, '0');
+        const targetPeriodKey = `${selYear}-${targetMonthStr}`;
         
-        const targetDay = Math.min(origDay, lastDayOfTargetMonth);
-        const targetDayStr = String(targetDay).padStart(2, '0');
-        const newFecha = `${selYear}-${targetMonthStr}-${targetDayStr}`;
+        // Obtener último día del mes destino
+        const lastDayOfTargetMonth = new Date(selYear, selMonth + 1, 0).getDate();
         
-        clonedExpenses.push({
-            id: 'pf-' + Date.now() + Math.random().toString(36).substr(2, 5) + '-' + Math.floor(Math.random()*100),
-            concepto: e.concepto,
-            monto: e.monto,
-            tipo: e.tipo,
-            estado: 'pagar', // Inicia pendiente
-            fecha: newFecha
+        sourceFixedExpenses.forEach(e => {
+            let origDay = 1;
+            if (e.fecha) {
+                const parts = e.fecha.split('-');
+                origDay = parseInt(parts[2]) || 1;
+            }
+            
+            const targetDay = Math.min(origDay, lastDayOfTargetMonth);
+            const targetDayStr = String(targetDay).padStart(2, '0');
+            const newFecha = `${selYear}-${targetMonthStr}-${targetDayStr}`;
+            
+            clonedExpenses.push({
+                id: 'pf-' + Date.now() + Math.random().toString(36).substr(2, 6) + '-' + Math.floor(Math.random() * 1000),
+                concepto: e.concepto,
+                monto: e.monto,
+                tipo: 'fijo',
+                categoria: e.categoria || '',
+                estado: 'pagar', // Inicia pendiente en el nuevo mes
+                fecha: newFecha,
+                createdAt: new Date().toISOString()
+            });
         });
-    });
-    
-    // Copiar tambien el presupuesto si no est! configurado en el mes destino
-    if (!personalIncomes[targetPeriodKey]) {
-        const sourcePeriodKey = `${bestPastYear}-${String(bestPastMonth + 1).padStart(2, '0')}`;
-        const sourceIncome = personalIncomes[sourcePeriodKey];
-        if (sourceIncome !== undefined) {
-            personalIncomes[targetPeriodKey] = sourceIncome;
+        
+        // Copiar también el presupuesto si no está configurado en el mes destino
+        if (!personalIncomes[targetPeriodKey]) {
+            const sourcePeriodKey = `${bestPastYear}-${String(bestPastMonth + 1).padStart(2, '0')}`;
+            const sourceIncome = personalIncomes[sourcePeriodKey];
+            if (sourceIncome !== undefined) {
+                personalIncomes[targetPeriodKey] = sourceIncome;
+            }
         }
+        
+        // 5. Guardar en Firestore (subcolección gastos_personales) para que no se borren en sincronizaciones
+        const expColRef = getPersonalCollectionRef();
+        if (currentUser && db && expColRef && clonedExpenses.length > 0) {
+            try {
+                for (let i = 0; i < clonedExpenses.length; i += 400) {
+                    const batch = writeBatch(db);
+                    const chunk = clonedExpenses.slice(i, i + 400);
+                    chunk.forEach(exp => {
+                        batch.set(doc(expColRef, exp.id), sanitizeData(exp));
+                    });
+                    await batch.commit();
+                }
+            } catch (fsErr) {
+                console.error("Error guardando gastos fijos clonados en Firestore:", fsErr);
+            }
+        }
+        
+        // 6. Actualizar memoria local y metadatos
+        personalExpenses = [...clonedExpenses, ...personalExpenses];
+        try {
+            localStorage.setItem('pf_expenses', JSON.stringify(personalExpenses));
+        } catch (e) {}
+        await savePersonalFinancesMetadata();
+        
+        showToast(`Se cargaron automáticamente los gastos fijos del periodo anterior.`, 'info');
+        return true;
+    } catch (err) {
+        console.error("Error en checkAndClonePfExpenses:", err);
+        return false;
+    } finally {
+        isCloningPfExpenses = false;
     }
-    
-    // Insertar los nuevos gastos
-    personalExpenses = [...clonedExpenses, ...personalExpenses];
-    
-    // Guardar en Firestore/localStorage
-    await savePersonalFinances();
-    showToast(`Se precargaron los gastos y presupuesto desde el periododo anterior.`, 'info');
-    return true;
 }
 
 function renderPersonalFinances() {
@@ -2085,8 +2128,8 @@ function renderPersonalFinances() {
     const selMonth = isAllMonths ? null : parseInt(pfFilterMonth.value);
     const selYear = parseInt(pfFilterYear.value);
     
-    // Si no es vista anual, verificar y precargar gastos si est! vacio
-    if (!isAllMonths) {
+    // Si no es vista anual, verificar y precargar gastos si está vacio
+    if (!isAllMonths && !isCloningPfExpenses) {
         checkAndClonePfExpenses(selYear, selMonth).then(wasCloned => {
             if (wasCloned) {
                 renderPersonalFinances();
