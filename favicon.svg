@@ -1,0 +1,25 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <defs>
+    <linearGradient id="imBorderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="50%" stop-color="#06b6d4" />
+      <stop offset="100%" stop-color="#8b5cf6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Contenedor squircle con borde degradado verde a violeta -->
+  <rect x="4" y="4" width="92" height="92" rx="26" fill="#0b0f19" stroke="url(#imBorderGrad)" stroke-width="5" />
+
+  <!-- Símbolo de Dólar ($) -->
+  <line x1="31" y1="24" x2="31" y2="76" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" />
+  <path d="M 38 37 C 38 30 24 30 24 40 C 24 50 38 48 38 59 C 38 69 24 69 24 62" fill="none" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Pierna derecha de la M -->
+  <line x1="68" y1="50" x2="77" y2="74" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" />
+
+  <!-- Trazo ascendente de la M -->
+  <path d="M 47 74 L 56 44 L 64 56 L 79 33" fill="none" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Punta de Flecha -->
+  <path d="M 68 31 L 82 30 L 80 44" fill="none" stroke="#10b981" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

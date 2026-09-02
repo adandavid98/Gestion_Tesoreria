@@ -181,6 +181,12 @@ html:not(.dark) .header-logo:hover {
     justify-content: center;
 }
 
+.logo-icon.logo-icon-svg {
+    background: transparent;
+    padding: 0;
+    border-radius: 12px;
+}
+
 .logo-text h1 {
     font-size: 1.25rem;
     font-weight: 700;
@@ -481,6 +487,13 @@ html.dark .moon-icon {
     display: flex;
     align-items: center;
     justify-content: center;
+}
+
+.login-logo-icon.login-logo-icon-svg {
+    background: transparent;
+    width: auto;
+    height: auto;
+    border-radius: 12px;
 }
 
 .login-card h2 {
