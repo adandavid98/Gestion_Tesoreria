@@ -4605,21 +4605,64 @@ async function executeArchiveYear() {
 }
 
 
+function updateChartsThemeColors() {
+    const styles = getComputedStyle(document.documentElement);
+    const textColor = styles.getPropertyValue('--text-color').trim() || '#ffffff';
+    const textMuted = styles.getPropertyValue('--text-muted').trim() || '#888888';
+    const borderColor = styles.getPropertyValue('--border-color').trim() || '#333333';
+    const cardBgColor = styles.getPropertyValue('--card-bg').trim() || '#ffffff';
+
+    [pfDonutChartInstance, tDonutChartInstance].forEach((chart) => {
+        if (!chart) return;
+        if (chart.data && chart.data.datasets && chart.data.datasets[0]) {
+            chart.data.datasets[0].borderColor = cardBgColor;
+        }
+        if (chart.options && chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+            chart.options.plugins.legend.labels.color = textColor;
+        }
+        chart.update('none');
+    });
+
+    [pfBarChartInstance, tBarChartInstance].forEach((chart) => {
+        if (!chart) return;
+        if (chart.options && chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+            chart.options.plugins.legend.labels.color = textColor;
+        }
+        if (chart.options && chart.options.scales && chart.options.scales.x && chart.options.scales.x.ticks) {
+            chart.options.scales.x.ticks.color = textMuted;
+        }
+        if (chart.options && chart.options.scales && chart.options.scales.y && chart.options.scales.y.ticks) {
+            chart.options.scales.y.ticks.color = textMuted;
+        }
+        if (chart.options && chart.options.scales && chart.options.scales.y && chart.options.scales.y.grid) {
+            chart.options.scales.y.grid.color = borderColor;
+        }
+        chart.update('none');
+    });
+}
+
 function toggleTheme() {
-    const isDark = document.documentElement.classList.toggle('dark');
+    const root = document.documentElement;
+    root.classList.add('theme-switching');
+
+    const isDark = root.classList.toggle('dark');
     localStorage.setItem('tema', isDark ? 'dark' : 'light');
+
     const themeMeta = document.getElementById('theme-color-meta');
     if (themeMeta) {
         themeMeta.setAttribute('content', isDark ? '#090e1a' : '#f8fafc');
     }
+
+    // Actualizar colores de gráficos existentes sin destruirlos ni reconstruir tablas
+    updateChartsThemeColors();
+
+    // Aplicar estilos en un solo frame antes de reactivar transiciones
+    void root.offsetHeight;
+    requestAnimationFrame(() => {
+        root.classList.remove('theme-switching');
+    });
+
     showToast(`Modo ${isDark ? 'oscuro' : 'claro'} activado`, 'info');
-    
-    // Si estamos en algun modulo activo, refrescar para actualizar los colores de los textos de los gr!ficos
-    if (currentModule === 'personales') {
-        renderPersonalFinances();
-    } else if (currentModule === 'tesoreria') {
-        render();
-    }
 }
 
 // --- LOGICA DE AUTOCOMPLETADO ---

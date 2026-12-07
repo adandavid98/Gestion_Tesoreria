@@ -140,6 +140,13 @@ html {
     background-color: var(--bg-color);
 }
 
+html.theme-switching,
+html.theme-switching *,
+html.theme-switching *::before,
+html.theme-switching *::after {
+    transition: none !important;
+}
+
 body {
     font-family: var(--font-family);
     background-color: var(--bg-color);
