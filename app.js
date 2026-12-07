@@ -1978,13 +1978,13 @@ function showModule(moduleName, options = {}) {
     if (moduleName === 'menu') {
         menuSection.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.add('hidden-element');
-        if (!skipHistory && isPwaStandalone() && history.state && history.state.appModule && history.state.appModule !== 'menu') {
+        if (!skipHistory && history.state && history.state.appModule && history.state.appModule !== 'menu') {
             history.back();
         }
     } else if (moduleName === 'tesoreria') {
         dashboardContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
-        if (!skipHistory && isPwaStandalone() && (!history.state || history.state.appModule !== 'tesoreria')) {
+        if (!skipHistory && (!history.state || history.state.appModule !== 'tesoreria')) {
             history.pushState({ appModule: 'tesoreria' }, '');
         }
         updateSpaceBadgeUI('tesoreria');
@@ -1992,7 +1992,7 @@ function showModule(moduleName, options = {}) {
     } else if (moduleName === 'personales') {
         personalFinancesContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
-        if (!skipHistory && isPwaStandalone() && (!history.state || history.state.appModule !== 'personales')) {
+        if (!skipHistory && (!history.state || history.state.appModule !== 'personales')) {
             history.pushState({ appModule: 'personales' }, '');
         }
         
@@ -7426,23 +7426,13 @@ function syncStandaloneModeClass() {
 }
 
 function initNativeAppBehavior() {
-    const isStandaloneNow = syncStandaloneModeClass();
-    try {
-        window.matchMedia('(display-mode: standalone)').addEventListener('change', () => {
-            syncStandaloneModeClass();
-            updatePwaInstallButtonVisibility();
-        });
-    } catch (_) {}
-
-    // En navegador web normal NO aplicamos restricciones de app nativa
-    if (!isStandaloneNow) return;
-
+    // Navegación del historial activa tanto en navegador web (habilita flecha Atrás) como en PWA
     if (!history.state || !history.state.appModule) {
         history.replaceState({ appModule: 'menu' }, '');
     }
 
     window.addEventListener('popstate', (e) => {
-        if (!currentUser || !isPwaStandalone()) return;
+        if (!currentUser) return;
         const target = getBackNavigationTarget();
         if (target && (target.type === 'modal' || target.type === 'copilot' || target.type === 'dropdown')) {
             performBackNavigation();
@@ -7454,6 +7444,17 @@ function initNativeAppBehavior() {
             showModule(nextModule, { skipHistory: true });
         }
     });
+
+    const isStandaloneNow = syncStandaloneModeClass();
+    try {
+        window.matchMedia('(display-mode: standalone)').addEventListener('change', () => {
+            syncStandaloneModeClass();
+            updatePwaInstallButtonVisibility();
+        });
+    } catch (_) {}
+
+    // En navegador web normal NO aplicamos restricciones de app nativa
+    if (!isStandaloneNow) return;
 
     document.addEventListener('contextmenu', (e) => {
         if (!isEditableTarget(e.target)) {
