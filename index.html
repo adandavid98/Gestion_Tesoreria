@@ -8,27 +8,37 @@
         }
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Income Manage - Control de Ingresos y Gastos</title>
     <meta name="description" content="Gestiona ingresos, gastos y presupuestos de forma organizada. Genera reportes mensuales y exporta respaldos en CSV de forma segura y privada.">
+    <meta id="theme-color-meta" name="theme-color" content="#090e1a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Income Manage">
     
     <!-- Google Fonts: Poppins -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="styles.css">
     <link rel="icon" type="image/svg+xml" href="logo.svg">
-    <link rel="apple-touch-icon" href="logo.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     
     <!-- Script para evitar destellos de tema claro en modo oscuro y comprobar protocolo -->
     <script>
         (function () {
             const tema = localStorage.getItem("tema");
+            const themeMeta = document.getElementById("theme-color-meta");
             if (tema === "light") {
                 document.documentElement.classList.remove("dark");
+                if (themeMeta) themeMeta.setAttribute("content", "#f8fafc");
             } else {
                 document.documentElement.classList.add("dark");
+                if (themeMeta) themeMeta.setAttribute("content", "#090e1a");
             }
 
             if (window.location.protocol === 'file:') {
@@ -153,6 +163,15 @@
 
         <!-- PANTALLA DE SELECCIÓN DE MÓDULOS (MENÚ PRINCIPAL) -->
         <section id="menu-section" class="menu-section hidden-element">
+            <div id="menu-pwa-bar" class="menu-pwa-bar">
+                <button id="btn-install-pwa" type="button" class="btn-install-pwa">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3v12m0 0l-4-4m4 4l4-4"/>
+                        <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+                    </svg>
+                    <span>Instalar PWA</span>
+                </button>
+            </div>
             <div class="menu-header">
                 <h2>¿Qué módulo deseas utilizar hoy?</h2>
                 <p>Selecciona una opción para comenzar a gestionar tus finanzas</p>
@@ -1176,6 +1195,23 @@
         </div>
     </div>
 
+    <!-- MODAL: Guía rápida de instalación PWA -->
+    <div id="modal-pwa-install-guide" class="modal-overlay">
+        <div class="modal-container" style="max-width: 420px;">
+            <div class="modal-header">
+                <h3>Instalar aplicación</h3>
+                <button type="button" class="modal-close-btn" id="btn-close-pwa-guide" aria-label="Cerrar">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="pwa-guide-text" style="font-size: 0.9rem; color: var(--text-muted); line-height: 1.55; margin-bottom: 12px;"></p>
+                <ol id="pwa-guide-steps" class="pwa-guide-steps"></ol>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-primary" id="btn-ok-pwa-guide" style="width: 100%;">Entendido</button>
+            </div>
+        </div>
+    </div>
+
 
 
     <!-- COPILOT DE FINANZAS PERSONALES -->
@@ -1248,6 +1284,13 @@
 
     <!-- Contenedor para impresión de Reporte PDF -->
     <div id="print-report-container" class="print-only"></div>
+
+    <!-- Indicador lateral de gesto Volver (estilo Android) -->
+    <div id="edge-back-indicator" class="edge-back-indicator" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"/>
+        </svg>
+    </div>
 
     <!-- Botón de Subir al Inicio -->
     <button id="btn-scroll-top" class="btn-scroll-top" aria-label="Subir al inicio" title="Subir al inicio">

@@ -565,6 +565,14 @@ function initApp() {
         if (typeof initCopilot === 'function') {
             initCopilot();
         }
+
+        // 6. Comportamiento de app nativa y soporte PWA
+        if (typeof initNativeAppBehavior === 'function') {
+            initNativeAppBehavior();
+        }
+        if (typeof initPwaSupport === 'function') {
+            initPwaSupport();
+        }
     } catch (err) {
         console.error("Error en initApp:", err);
     }
@@ -1944,7 +1952,8 @@ async function savePersonalFinances() {
 }
 
 
-function showModule(moduleName) {
+function showModule(moduleName, options = {}) {
+    const { skipHistory = false } = options;
     currentModule = moduleName;
     
     // Ocultar todos
@@ -1969,14 +1978,23 @@ function showModule(moduleName) {
     if (moduleName === 'menu') {
         menuSection.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.add('hidden-element');
+        if (!skipHistory && history.state && history.state.appModule && history.state.appModule !== 'menu') {
+            history.back();
+        }
     } else if (moduleName === 'tesoreria') {
         dashboardContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
+        if (!skipHistory && (!history.state || history.state.appModule !== 'tesoreria')) {
+            history.pushState({ appModule: 'tesoreria' }, '');
+        }
         updateSpaceBadgeUI('tesoreria');
         updateModulePermissionUI('tesoreria');
     } else if (moduleName === 'personales') {
         personalFinancesContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
+        if (!skipHistory && (!history.state || history.state.appModule !== 'personales')) {
+            history.pushState({ appModule: 'personales' }, '');
+        }
         
         // Abrir siempre en el mes actual y año actual
         const now = new Date();
@@ -4577,6 +4595,10 @@ async function executeArchiveYear() {
 function toggleTheme() {
     const isDark = document.documentElement.classList.toggle('dark');
     localStorage.setItem('tema', isDark ? 'dark' : 'light');
+    const themeMeta = document.getElementById('theme-color-meta');
+    if (themeMeta) {
+        themeMeta.setAttribute('content', isDark ? '#090e1a' : '#f8fafc');
+    }
     showToast(`Modo ${isDark ? 'oscuro' : 'claro'} activado`, 'info');
     
     // Si estamos en algun modulo activo, refrescar para actualizar los colores de los textos de los gr!ficos
@@ -7268,3 +7290,382 @@ function initCustomLanguageSelector() {
         }
     });
 }
+
+// --- HAPTIC FEEDBACK Y NAVEGACION POR GESTO DESDE BORDE IZQUIERDO ---
+function triggerHaptic(pattern = 12) {
+    try {
+        if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+            if (!navigator.userActivation || navigator.userActivation.hasBeenActive) {
+                navigator.vibrate(pattern);
+            }
+        }
+    } catch (_) {}
+}
+
+function getBackNavigationTarget() {
+    const activeModal = document.querySelector('.modal-overlay.active');
+    if (activeModal) return { type: 'modal', element: activeModal };
+
+    const copilotContainer = document.getElementById('pf-copilot-container');
+    if (copilotContainer && copilotContainer.classList.contains('active')) {
+        return { type: 'copilot', element: copilotContainer };
+    }
+
+    const translateDropdown = document.getElementById('custom-translate-dropdown');
+    if (translateDropdown && translateDropdown.classList.contains('active')) {
+        return { type: 'dropdown', element: translateDropdown };
+    }
+
+    if (currentUser && currentModule !== 'menu') {
+        return { type: 'module' };
+    }
+
+    if (currentUser && currentModule === 'menu') {
+        return { type: 'exit' };
+    }
+
+    return null;
+}
+
+function attemptExitApp() {
+    try {
+        window.close();
+    } catch (_) {}
+
+    if (window.history.length > 1 && document.referrer && !document.referrer.startsWith(window.location.origin)) {
+        window.history.back();
+        return;
+    }
+
+    setTimeout(() => {
+        if (!document.hidden) {
+            showToast('Usa el botón o gesto Atrás del sistema para salir de la app.', 'info');
+        }
+    }, 180);
+}
+
+function performBackNavigation() {
+    const target = getBackNavigationTarget();
+    if (!target) return false;
+
+    if (target.type === 'modal') {
+        closeModal(target.element);
+        return true;
+    }
+
+    if (target.type === 'copilot') {
+        target.element.classList.remove('active');
+        const chatIcon = document.querySelector('.btn-pf-copilot-toggle .chat-icon');
+        const closeIcon = document.querySelector('.btn-pf-copilot-toggle .close-icon');
+        if (chatIcon) chatIcon.classList.remove('hidden-element');
+        if (closeIcon) closeIcon.classList.add('hidden-element');
+        return true;
+    }
+
+    if (target.type === 'dropdown') {
+        target.element.classList.remove('active');
+        const triggerBtn = document.getElementById('translate-trigger-btn');
+        if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false');
+        return true;
+    }
+
+    if (target.type === 'module') {
+        showModule('menu');
+        return true;
+    }
+
+    if (target.type === 'exit') {
+        attemptExitApp();
+        return true;
+    }
+
+    return false;
+}
+
+function updateEdgeBackIndicator(progress, isReady, isDragging) {
+    const indicator = document.getElementById('edge-back-indicator');
+    if (!indicator) return;
+
+    if (!isDragging) {
+        indicator.classList.remove('dragging', 'ready');
+        indicator.style.opacity = '0';
+        indicator.style.transform = 'translate(-56px, -50%) scale(0.75)';
+        return;
+    }
+
+    indicator.classList.add('dragging');
+    indicator.classList.toggle('ready', isReady);
+    const clamped = Math.max(0, Math.min(1, progress));
+    const offsetX = -32 + (clamped * 48);
+    const scale = 0.8 + (clamped * 0.25);
+    indicator.style.opacity = String(0.35 + (clamped * 0.65));
+    indicator.style.transform = `translate(${offsetX.toFixed(1)}px, -50%) scale(${scale.toFixed(2)})`;
+}
+
+// --- COMPORTAMIENTO TIPO APP NATIVA (SIN PULL-TO-REFRESH NI SELECCION/COPIA) ---
+function isEditableTarget(target) {
+    if (!target || target.nodeType !== 1) return false;
+    const tag = target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return target.isContentEditable || Boolean(target.closest('[contenteditable="true"]'));
+}
+
+function initNativeAppBehavior() {
+    if (!history.state || !history.state.appModule) {
+        history.replaceState({ appModule: 'menu' }, '');
+    }
+
+    window.addEventListener('popstate', (e) => {
+        if (!currentUser) return;
+        const target = getBackNavigationTarget();
+        if (target && (target.type === 'modal' || target.type === 'copilot' || target.type === 'dropdown')) {
+            performBackNavigation();
+            history.pushState({ appModule: currentModule }, '');
+            return;
+        }
+        const nextModule = (e.state && e.state.appModule) ? e.state.appModule : 'menu';
+        if (nextModule !== currentModule) {
+            showModule(nextModule, { skipHistory: true });
+        }
+    });
+
+    document.addEventListener('contextmenu', (e) => {
+        if (!isEditableTarget(e.target)) {
+            e.preventDefault();
+        }
+    });
+
+    ['copy', 'cut', 'selectstart', 'dragstart'].forEach((evt) => {
+        document.addEventListener(evt, (e) => {
+            if (!isEditableTarget(e.target)) {
+                e.preventDefault();
+            }
+        });
+    });
+
+    // Bloquear gestos de zoom en iOS/WebView
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach((evt) => {
+        document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
+    });
+
+    // Haptic al presionar cualquier boton o tarjeta interactiva
+    const interactiveSelector = 'button, [role="button"], .btn-primary, .btn-neutral, .menu-card, .translate-option, .workspace-option-card';
+    let lastPointerHapticAt = 0;
+
+    document.addEventListener('pointerdown', (e) => {
+        const targetEl = e.target && e.target.closest ? e.target.closest(interactiveSelector) : null;
+        if (!targetEl || targetEl.disabled || targetEl.getAttribute('aria-disabled') === 'true') return;
+        if (!navigator.userActivation || navigator.userActivation.hasBeenActive) {
+            triggerHaptic(12);
+            lastPointerHapticAt = Date.now();
+        }
+    }, { passive: true });
+
+    document.addEventListener('click', (e) => {
+        const targetEl = e.target && e.target.closest ? e.target.closest(interactiveSelector) : null;
+        if (!targetEl || targetEl.disabled || targetEl.getAttribute('aria-disabled') === 'true') return;
+        if (Date.now() - lastPointerHapticAt > 400) {
+            triggerHaptic(12);
+        }
+    });
+
+    // Control unificado: swipe desde borde izquierdo para volver atras + bloqueo de pull-to-refresh
+    const EDGE_ZONE_PX = 32;
+    const SWIPE_THRESHOLD_PX = 80;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let edgeSwipeArmed = false;
+    let edgeSwipeActive = false;
+    let edgeSwipeLockedVertical = false;
+    let edgeThresholdReached = false;
+
+    const resetEdgeSwipe = () => {
+        edgeSwipeArmed = false;
+        edgeSwipeActive = false;
+        edgeSwipeLockedVertical = false;
+        edgeThresholdReached = false;
+        updateEdgeBackIndicator(0, false, false);
+    };
+
+    document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) {
+            resetEdgeSwipe();
+            return;
+        }
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        edgeSwipeArmed = touchStartX <= EDGE_ZONE_PX && Boolean(getBackNavigationTarget());
+        edgeSwipeActive = false;
+        edgeSwipeLockedVertical = false;
+        edgeThresholdReached = false;
+    }, { passive: true });
+
+    document.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 1) {
+            resetEdgeSwipe();
+            e.preventDefault();
+            return;
+        }
+
+        const currentX = e.touches[0].clientX;
+        const currentY = e.touches[0].clientY;
+        const dx = currentX - touchStartX;
+        const absDy = Math.abs(currentY - touchStartY);
+
+        if (edgeSwipeArmed) {
+            if (!edgeSwipeActive && !edgeSwipeLockedVertical) {
+                if (absDy > 18 && absDy > Math.abs(dx)) {
+                    edgeSwipeLockedVertical = true;
+                    edgeSwipeArmed = false;
+                } else if (dx > 12 && dx > absDy * 1.2) {
+                    edgeSwipeActive = true;
+                }
+            }
+
+            if (edgeSwipeActive) {
+                e.preventDefault();
+                const progress = (dx - 12) / (SWIPE_THRESHOLD_PX - 12);
+                const isReady = dx >= SWIPE_THRESHOLD_PX;
+                if (isReady && !edgeThresholdReached) {
+                    edgeThresholdReached = true;
+                    triggerHaptic(18);
+                } else if (!isReady && edgeThresholdReached) {
+                    edgeThresholdReached = false;
+                }
+                updateEdgeBackIndicator(progress, isReady, true);
+                return;
+            }
+        }
+
+        // Evitar pull-to-refresh al deslizar hacia abajo desde el tope
+        const pullingDown = currentY > touchStartY;
+        if (!pullingDown || window.scrollY > 0) return;
+
+        let el = e.target;
+        while (el && el !== document.documentElement) {
+            if (el.scrollHeight > el.clientHeight && el.scrollTop > 0) {
+                return;
+            }
+            el = el.parentElement;
+        }
+        e.preventDefault();
+    }, { passive: false });
+
+    document.addEventListener('touchend', () => {
+        if (edgeSwipeActive && edgeThresholdReached) {
+            triggerHaptic(12);
+            performBackNavigation();
+        }
+        resetEdgeSwipe();
+    }, { passive: true });
+
+    document.addEventListener('touchcancel', resetEdgeSwipe, { passive: true });
+}
+
+// --- SOPORTE PWA E INSTALACION ---
+let deferredInstallPrompt = null;
+
+function isPwaStandalone() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function isIosBrowser() {
+    return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function updatePwaInstallButtonVisibility() {
+    const pwaBar = document.getElementById('menu-pwa-bar');
+    if (!pwaBar) return;
+    if (isPwaStandalone()) {
+        pwaBar.classList.add('hidden-element');
+    } else {
+        pwaBar.classList.remove('hidden-element');
+    }
+}
+
+function openPwaInstallGuideModal() {
+    const modal = document.getElementById('modal-pwa-install-guide');
+    const guideText = document.getElementById('pwa-guide-text');
+    const guideSteps = document.getElementById('pwa-guide-steps');
+    if (!modal || !guideText || !guideSteps) return;
+
+    guideSteps.innerHTML = '';
+    const steps = isIosBrowser()
+        ? [
+            'Toca el botón Compartir en la barra de Safari.',
+            'Desplázate y selecciona "Agregar a pantalla de inicio".',
+            'Pulsa "Agregar" para abrir Income Manage como aplicación.'
+        ]
+        : [
+            'Abre el menú del navegador (icono de tres puntos o instalar en la barra de direcciones).',
+            'Selecciona "Instalar aplicación" o "Agregar a la pantalla principal".',
+            'Confirma para crear el acceso directo de Income Manage.'
+        ];
+
+    guideText.textContent = 'Puedes instalar Income Manage directamente en tu dispositivo para usarla en pantalla completa:';
+    steps.forEach((step) => {
+        const li = document.createElement('li');
+        li.textContent = step;
+        guideSteps.appendChild(li);
+    });
+
+    modal.classList.add('active');
+}
+
+function closePwaInstallGuideModal() {
+    const modal = document.getElementById('modal-pwa-install-guide');
+    if (modal) modal.classList.remove('active');
+}
+
+function initPwaSupport() {
+    if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch((err) => {
+                console.warn('No se pudo registrar el Service Worker:', err);
+            });
+        });
+    }
+
+    updatePwaInstallButtonVisibility();
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updatePwaInstallButtonVisibility();
+    });
+
+    window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        updatePwaInstallButtonVisibility();
+        closePwaInstallGuideModal();
+        showToast('Income Manage instalada correctamente.', 'success');
+    });
+
+    const btnInstallPwa = document.getElementById('btn-install-pwa');
+    if (btnInstallPwa) {
+        btnInstallPwa.addEventListener('click', async () => {
+            if (deferredInstallPrompt) {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    deferredInstallPrompt = null;
+                }
+            } else {
+                openPwaInstallGuideModal();
+            }
+        });
+    }
+
+    const btnCloseGuide = document.getElementById('btn-close-pwa-guide');
+    const btnOkGuide = document.getElementById('btn-ok-pwa-guide');
+    const modalGuide = document.getElementById('modal-pwa-install-guide');
+    if (btnCloseGuide) btnCloseGuide.addEventListener('click', closePwaInstallGuideModal);
+    if (btnOkGuide) btnOkGuide.addEventListener('click', closePwaInstallGuideModal);
+    if (modalGuide) {
+        modalGuide.addEventListener('click', (e) => {
+            if (e.target === modalGuide) closePwaInstallGuideModal();
+        });
+    }
+}
+
