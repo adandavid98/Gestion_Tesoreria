@@ -1978,13 +1978,13 @@ function showModule(moduleName, options = {}) {
     if (moduleName === 'menu') {
         menuSection.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.add('hidden-element');
-        if (!skipHistory && history.state && history.state.appModule && history.state.appModule !== 'menu') {
+        if (!skipHistory && isPwaStandalone() && history.state && history.state.appModule && history.state.appModule !== 'menu') {
             history.back();
         }
     } else if (moduleName === 'tesoreria') {
         dashboardContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
-        if (!skipHistory && (!history.state || history.state.appModule !== 'tesoreria')) {
+        if (!skipHistory && isPwaStandalone() && (!history.state || history.state.appModule !== 'tesoreria')) {
             history.pushState({ appModule: 'tesoreria' }, '');
         }
         updateSpaceBadgeUI('tesoreria');
@@ -1992,7 +1992,7 @@ function showModule(moduleName, options = {}) {
     } else if (moduleName === 'personales') {
         personalFinancesContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
-        if (!skipHistory && (!history.state || history.state.appModule !== 'personales')) {
+        if (!skipHistory && isPwaStandalone() && (!history.state || history.state.appModule !== 'personales')) {
             history.pushState({ appModule: 'personales' }, '');
         }
         
@@ -7410,13 +7410,39 @@ function isEditableTarget(target) {
     return target.isContentEditable || Boolean(target.closest('[contenteditable="true"]'));
 }
 
+function syncStandaloneModeClass() {
+    const standalone = isPwaStandalone();
+    document.documentElement.classList.toggle('pwa-standalone', standalone);
+    const vp = document.getElementById('viewport-meta');
+    if (vp) {
+        vp.setAttribute(
+            'content',
+            standalone
+                ? 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+                : 'width=device-width, initial-scale=1.0'
+        );
+    }
+    return standalone;
+}
+
 function initNativeAppBehavior() {
+    const isStandaloneNow = syncStandaloneModeClass();
+    try {
+        window.matchMedia('(display-mode: standalone)').addEventListener('change', () => {
+            syncStandaloneModeClass();
+            updatePwaInstallButtonVisibility();
+        });
+    } catch (_) {}
+
+    // En navegador web normal NO aplicamos restricciones de app nativa
+    if (!isStandaloneNow) return;
+
     if (!history.state || !history.state.appModule) {
         history.replaceState({ appModule: 'menu' }, '');
     }
 
     window.addEventListener('popstate', (e) => {
-        if (!currentUser) return;
+        if (!currentUser || !isPwaStandalone()) return;
         const target = getBackNavigationTarget();
         if (target && (target.type === 'modal' || target.type === 'copilot' || target.type === 'dropdown')) {
             performBackNavigation();
@@ -7469,7 +7495,7 @@ function initNativeAppBehavior() {
         }
     });
 
-    // Control unificado: swipe desde borde izquierdo para volver atras + bloqueo de pull-to-refresh
+    // Swipe desde el borde izquierdo para volver atras (sin bloquear scroll vertical normal)
     const EDGE_ZONE_PX = 32;
     const SWIPE_THRESHOLD_PX = 80;
     let touchStartX = 0;
@@ -7507,48 +7533,36 @@ function initNativeAppBehavior() {
             return;
         }
 
+        if (!edgeSwipeArmed) return;
+
         const currentX = e.touches[0].clientX;
         const currentY = e.touches[0].clientY;
         const dx = currentX - touchStartX;
         const absDy = Math.abs(currentY - touchStartY);
 
-        if (edgeSwipeArmed) {
-            if (!edgeSwipeActive && !edgeSwipeLockedVertical) {
-                if (absDy > 18 && absDy > Math.abs(dx)) {
-                    edgeSwipeLockedVertical = true;
-                    edgeSwipeArmed = false;
-                } else if (dx > 12 && dx > absDy * 1.2) {
-                    edgeSwipeActive = true;
-                }
-            }
-
-            if (edgeSwipeActive) {
-                e.preventDefault();
-                const progress = (dx - 12) / (SWIPE_THRESHOLD_PX - 12);
-                const isReady = dx >= SWIPE_THRESHOLD_PX;
-                if (isReady && !edgeThresholdReached) {
-                    edgeThresholdReached = true;
-                    triggerHaptic(18);
-                } else if (!isReady && edgeThresholdReached) {
-                    edgeThresholdReached = false;
-                }
-                updateEdgeBackIndicator(progress, isReady, true);
+        if (!edgeSwipeActive && !edgeSwipeLockedVertical) {
+            if (absDy > 18 && absDy > Math.abs(dx)) {
+                edgeSwipeLockedVertical = true;
+                edgeSwipeArmed = false;
                 return;
+            }
+            if (dx > 12 && dx > absDy * 1.4) {
+                edgeSwipeActive = true;
             }
         }
 
-        // Evitar pull-to-refresh al deslizar hacia abajo desde el tope
-        const pullingDown = currentY > touchStartY;
-        if (!pullingDown || window.scrollY > 0) return;
-
-        let el = e.target;
-        while (el && el !== document.documentElement) {
-            if (el.scrollHeight > el.clientHeight && el.scrollTop > 0) {
-                return;
+        if (edgeSwipeActive) {
+            e.preventDefault();
+            const progress = (dx - 12) / (SWIPE_THRESHOLD_PX - 12);
+            const isReady = dx >= SWIPE_THRESHOLD_PX;
+            if (isReady && !edgeThresholdReached) {
+                edgeThresholdReached = true;
+                triggerHaptic(18);
+            } else if (!isReady && edgeThresholdReached) {
+                edgeThresholdReached = false;
             }
-            el = el.parentElement;
+            updateEdgeBackIndicator(progress, isReady, true);
         }
-        e.preventDefault();
     }, { passive: false });
 
     document.addEventListener('touchend', () => {
@@ -7566,7 +7580,9 @@ function initNativeAppBehavior() {
 let deferredInstallPrompt = null;
 
 function isPwaStandalone() {
-    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    return window.matchMedia('(display-mode: standalone)').matches ||
+        window.matchMedia('(display-mode: fullscreen)').matches ||
+        window.navigator.standalone === true;
 }
 
 function isIosBrowser() {

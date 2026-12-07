@@ -8,7 +8,7 @@
         }
     </script>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta id="viewport-meta" name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Income Manage - Control de Ingresos y Gastos</title>
     <meta name="description" content="Gestiona ingresos, gastos y presupuestos de forma organizada. Genera reportes mensuales y exporta respaldos en CSV de forma segura y privada.">
     <meta id="theme-color-meta" name="theme-color" content="#090e1a">
@@ -39,6 +39,17 @@
             } else {
                 document.documentElement.classList.add("dark");
                 if (themeMeta) themeMeta.setAttribute("content", "#090e1a");
+            }
+
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches ||
+                window.matchMedia('(display-mode: fullscreen)').matches ||
+                window.navigator.standalone === true;
+            if (isStandalone) {
+                document.documentElement.classList.add('pwa-standalone');
+                const vp = document.getElementById('viewport-meta');
+                if (vp) {
+                    vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover');
+                }
             }
 
             if (window.location.protocol === 'file:') {
