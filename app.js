@@ -7462,7 +7462,7 @@ function initNativeAppBehavior() {
         }
     });
 
-    ['copy', 'cut', 'selectstart', 'dragstart'].forEach((evt) => {
+    ['copy', 'cut', 'dragstart'].forEach((evt) => {
         document.addEventListener(evt, (e) => {
             if (!isEditableTarget(e.target)) {
                 e.preventDefault();
@@ -7497,7 +7497,7 @@ function initNativeAppBehavior() {
     });
 
     // Swipe desde el borde izquierdo para volver atras (sin bloquear scroll vertical normal)
-    const EDGE_ZONE_PX = 32;
+    const EDGE_ZONE_PX = 22;
     const SWIPE_THRESHOLD_PX = 80;
     let touchStartX = 0;
     let touchStartY = 0;
@@ -7542,19 +7542,19 @@ function initNativeAppBehavior() {
         const absDy = Math.abs(currentY - touchStartY);
 
         if (!edgeSwipeActive && !edgeSwipeLockedVertical) {
-            if (absDy > 18 && absDy > Math.abs(dx)) {
+            if (absDy > 14 && absDy > Math.abs(dx)) {
                 edgeSwipeLockedVertical = true;
                 edgeSwipeArmed = false;
                 return;
             }
-            if (dx > 12 && dx > absDy * 1.4) {
+            if (dx > 16 && dx > absDy * 1.8) {
                 edgeSwipeActive = true;
             }
         }
 
         if (edgeSwipeActive) {
             e.preventDefault();
-            const progress = (dx - 12) / (SWIPE_THRESHOLD_PX - 12);
+            const progress = (dx - 16) / (SWIPE_THRESHOLD_PX - 16);
             const isReady = dx >= SWIPE_THRESHOLD_PX;
             if (isReady && !edgeThresholdReached) {
                 edgeThresholdReached = true;
@@ -7637,11 +7637,29 @@ function closePwaInstallGuideModal() {
 
 function initPwaSupport() {
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch((err) => {
-                console.warn('No se pudo registrar el Service Worker:', err);
-            });
+        const hadController = Boolean(navigator.serviceWorker.controller);
+        let swReloading = false;
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (hadController && !swReloading) {
+                swReloading = true;
+                window.location.reload();
+            }
         });
+
+        const registerSw = () => {
+            navigator.serviceWorker.register('./sw.js')
+                .then((reg) => reg.update().catch(() => {}))
+                .catch((err) => {
+                    console.warn('No se pudo registrar el Service Worker:', err);
+                });
+        };
+
+        if (document.readyState === 'complete') {
+            registerSw();
+        } else {
+            window.addEventListener('load', registerSw);
+        }
     }
 
     updatePwaInstallButtonVisibility();
