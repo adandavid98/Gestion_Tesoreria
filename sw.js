@@ -1,4 +1,4 @@
-const CACHE_NAME = 'income-manage-v7';
+const CACHE_NAME = 'income-manage-v8';
 const APP_SHELL = [
     './',
     './index.html',

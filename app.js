@@ -573,6 +573,11 @@ function initApp() {
         if (typeof initPwaSupport === 'function') {
             initPwaSupport();
         }
+
+        // 7. Secciones desplegables de Acciones (colapsadas por defecto)
+        if (typeof initCollapsibleActions === 'function') {
+            initCollapsibleActions();
+        }
     } catch (err) {
         console.error("Error en initApp:", err);
     }
@@ -7739,4 +7744,27 @@ function initPwaSupport() {
         });
     }
 }
+
+// --- SECCIONES DESPLEGABLES DE ACCIONES ---
+function setActionsSectionOpen(section, isOpen) {
+    if (!section) return;
+    section.classList.toggle('is-open', isOpen);
+    const toggleBtn = section.querySelector('.actions-toggle-header');
+    const label = section.querySelector('.actions-toggle-label');
+    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(isOpen));
+    if (label) label.textContent = isOpen ? 'Ocultar' : 'Mostrar';
+}
+
+function initCollapsibleActions() {
+    document.querySelectorAll('.actions-section').forEach((section) => {
+        setActionsSectionOpen(section, false);
+        const toggleBtn = section.querySelector('.actions-toggle-header');
+        if (!toggleBtn) return;
+        toggleBtn.addEventListener('click', () => {
+            const nextOpen = !section.classList.contains('is-open');
+            setActionsSectionOpen(section, nextOpen);
+        });
+    });
+}
+
 

@@ -1032,11 +1032,123 @@ html.dark input[type="date"]::-webkit-calendar-picker-indicator {
     font-size: 0.95rem;
 }
 
-/* --- ACTIONS SECTION --- */
+/* --- ACTIONS SECTION (DESPLEGABLE) --- */
+.section-card.actions-section {
+    padding: 0;
+    overflow: hidden;
+}
+
+.actions-toggle-header {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 24px;
+    background: transparent;
+    border: none;
+    color: var(--text-color);
+    font-family: var(--font-family);
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.2s ease;
+}
+
+.actions-toggle-header:hover {
+    background-color: rgba(129, 140, 248, 0.05);
+}
+
+.actions-toggle-header h2 {
+    margin-bottom: 0;
+}
+
+.actions-toggle-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.actions-toggle-label {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--text-muted);
+}
+
+.actions-chevron-pill {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background-color: rgba(255, 255, 255, 0.03);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+}
+
+html:not(.dark) .actions-chevron-pill {
+    background-color: var(--bg-color);
+}
+
+.actions-chevron-icon {
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.actions-section.is-open .actions-chevron-icon {
+    transform: rotate(180deg);
+}
+
+.actions-section.is-open .actions-chevron-pill {
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+    background-color: var(--primary-light);
+}
+
+.actions-collapse-body {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows 0.28s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+}
+
+.actions-section.is-open .actions-collapse-body {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+
+.actions-collapse-inner {
+    overflow: hidden;
+}
+
+.actions-divider {
+    height: 1px;
+    background-color: var(--border-color);
+    margin: 0 24px;
+}
+
 .actions-buttons-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 12px;
+    padding: 18px 24px 24px;
+}
+
+@media (max-width: 600px) {
+    .actions-toggle-header {
+        padding: 15px 18px;
+    }
+
+    .actions-divider {
+        margin: 0 18px;
+    }
+
+    .actions-buttons-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        padding: 14px 18px 18px;
+    }
 }
 
 .hidden-file-input {
