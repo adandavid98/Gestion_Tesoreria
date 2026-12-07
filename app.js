@@ -785,9 +785,9 @@ function openPassphraseModal(moduleName, isSwitchingSpace = false) {
     openModal(modal);
 }
 
-function closePassphraseModal() {
+function closePassphraseModal(options = {}) {
     const modal = document.getElementById('modal-module-passphrase');
-    if (modal) closeModal(modal);
+    if (modal) closeModal(modal, options);
 }
 
 function renderSavedWorkspacesList() {
@@ -947,7 +947,7 @@ window.selectSavedWorkspace = async function(moduleName, hash, name, passphrase)
         updateModulePermissionUI('personales');
         renderPersonalFinances();
     }
-    closePassphraseModal();
+    closePassphraseModal({ skipHistory: true });
     showModule(moduleName);
     showToast(`Conectado al espacio '${name}'`, 'success');
 };
@@ -1984,16 +1984,24 @@ function showModule(moduleName, options = {}) {
     } else if (moduleName === 'tesoreria') {
         dashboardContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
-        if (!skipHistory && (!history.state || history.state.appModule !== 'tesoreria')) {
-            history.pushState({ appModule: 'tesoreria' }, '');
+        if (!skipHistory && (!history.state || history.state.appModule !== 'tesoreria' || history.state.modalId)) {
+            if (history.state && history.state.modalId) {
+                history.replaceState({ appModule: 'tesoreria' }, '');
+            } else {
+                history.pushState({ appModule: 'tesoreria' }, '');
+            }
         }
         updateSpaceBadgeUI('tesoreria');
         updateModulePermissionUI('tesoreria');
     } else if (moduleName === 'personales') {
         personalFinancesContainer.classList.remove('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.remove('hidden-element');
-        if (!skipHistory && (!history.state || history.state.appModule !== 'personales')) {
-            history.pushState({ appModule: 'personales' }, '');
+        if (!skipHistory && (!history.state || history.state.appModule !== 'personales' || history.state.modalId)) {
+            if (history.state && history.state.modalId) {
+                history.replaceState({ appModule: 'personales' }, '');
+            } else {
+                history.pushState({ appModule: 'personales' }, '');
+            }
         }
         
         // Abrir siempre en el mes actual y año actual
@@ -3748,7 +3756,7 @@ function setupEventListeners() {
                 }
 
                 if (inputPass) inputPass.value = '';
-                closePassphraseModal();
+                closePassphraseModal({ skipHistory: true });
                 showModule(targetModule);
                 showToast(`Conectado exitosamente al espacio '${name}'`, 'success');
             } catch (err) {
@@ -3763,7 +3771,7 @@ function setupEventListeners() {
     if (btnReturnLocal) {
         btnReturnLocal.addEventListener('click', async () => {
             await disconnectActiveSpace(currentPassphraseModalModule);
-            closePassphraseModal();
+            closePassphraseModal({ skipHistory: true });
             showModule(currentPassphraseModalModule);
         });
     }
@@ -3813,7 +3821,7 @@ function setupEventListeners() {
                 updateModulePermissionUI('personales');
                 renderPersonalFinances();
             }
-            closePassphraseModal();
+            closePassphraseModal({ skipHistory: true });
             showModule(currentPassphraseModalModule);
         });
     }
@@ -5895,13 +5903,26 @@ async function executeImportCsv() {
 // --- MODALES (MOSTRAR Y OCULTAR) ---
 
 function openModal(modalEl) {
+    if (!modalEl) return;
+    const alreadyActive = modalEl.classList.contains('active');
     modalEl.classList.add('active');
     document.body.style.overflow = 'hidden'; // Evitar scroll de fondo
+    if (!alreadyActive && modalEl.id && (!history.state || history.state.modalId !== modalEl.id)) {
+        history.pushState({ appModule: currentModule, modalId: modalEl.id }, '');
+    }
 }
 
-function closeModal(modalEl) {
+function closeModal(modalEl, options = {}) {
+    if (!modalEl) return;
+    const { skipHistory = false } = options;
+    const wasActive = modalEl.classList.contains('active');
     modalEl.classList.remove('active');
-    document.body.style.overflow = '';
+    if (!document.querySelector('.modal-overlay.active')) {
+        document.body.style.overflow = '';
+    }
+    if (!skipHistory && wasActive && history.state && history.state.modalId === modalEl.id) {
+        history.back();
+    }
 }
 
 // --- UTILIDADES ---
@@ -7425,6 +7446,20 @@ function syncStandaloneModeClass() {
     return standalone;
 }
 
+function isInsideHorizontalScroller(target) {
+    let el = target && target.nodeType === 1 ? target : null;
+    while (el && el !== document.body && el !== document.documentElement) {
+        if (el.scrollWidth > el.clientWidth + 4) {
+            const overflowX = window.getComputedStyle(el).overflowX;
+            if (overflowX === 'auto' || overflowX === 'scroll') {
+                return true;
+            }
+        }
+        el = el.parentElement;
+    }
+    return false;
+}
+
 function initNativeAppBehavior() {
     // Navegación del historial activa tanto en navegador web (habilita flecha Atrás) como en PWA
     if (!history.state || !history.state.appModule) {
@@ -7432,16 +7467,24 @@ function initNativeAppBehavior() {
     }
 
     window.addEventListener('popstate', (e) => {
+        const activeModal = document.querySelector('.modal-overlay.active');
+        if (activeModal && (!e.state || e.state.modalId !== activeModal.id)) {
+            closeModal(activeModal, { skipHistory: true });
+            if (isPwaStandalone()) triggerHaptic(12);
+            return;
+        }
         if (!currentUser) return;
         const target = getBackNavigationTarget();
-        if (target && (target.type === 'modal' || target.type === 'copilot' || target.type === 'dropdown')) {
+        if (target && (target.type === 'copilot' || target.type === 'dropdown')) {
             performBackNavigation();
             history.pushState({ appModule: currentModule }, '');
+            if (isPwaStandalone()) triggerHaptic(12);
             return;
         }
         const nextModule = (e.state && e.state.appModule) ? e.state.appModule : 'menu';
         if (nextModule !== currentModule) {
             showModule(nextModule, { skipHistory: true });
+            if (isPwaStandalone()) triggerHaptic(12);
         }
     });
 
@@ -7509,7 +7552,12 @@ function initNativeAppBehavior() {
         }
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
-        edgeSwipeArmed = touchStartX <= EDGE_ZONE_PX && Boolean(getBackNavigationTarget());
+        const activeModal = document.querySelector('.modal-overlay.active');
+        if (activeModal) {
+            edgeSwipeArmed = !isEditableTarget(e.target) && !isInsideHorizontalScroller(e.target);
+        } else {
+            edgeSwipeArmed = touchStartX <= EDGE_ZONE_PX && Boolean(getBackNavigationTarget());
+        }
         edgeSwipeActive = false;
         edgeSwipeLockedVertical = false;
         edgeThresholdReached = false;
@@ -7615,12 +7663,12 @@ function openPwaInstallGuideModal() {
         guideSteps.appendChild(li);
     });
 
-    modal.classList.add('active');
+    openModal(modal);
 }
 
 function closePwaInstallGuideModal() {
     const modal = document.getElementById('modal-pwa-install-guide');
-    if (modal) modal.classList.remove('active');
+    if (modal) closeModal(modal);
 }
 
 function initPwaSupport() {

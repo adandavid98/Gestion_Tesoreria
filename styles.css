@@ -110,6 +110,10 @@ html.pwa-standalone {
     overscroll-behavior-y: contain;
 }
 
+html.pwa-standalone body {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
 html.pwa-standalone * {
     -webkit-tap-highlight-color: transparent;
     -webkit-user-select: none;

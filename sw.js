@@ -1,4 +1,4 @@
-const CACHE_NAME = 'income-manage-v6';
+const CACHE_NAME = 'income-manage-v7';
 const APP_SHELL = [
     './',
     './index.html',
@@ -7,7 +7,7 @@ const APP_SHELL = [
     './chart.js',
     './config.js',
     './logo.svg',
-    './manifest.json',
+    './manifest.json?v=2',
     './icons/icon-192.png',
     './icons/icon-512.png',
     './icons/apple-touch-icon.png'
