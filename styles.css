@@ -1,5 +1,6 @@
 /* --- SISTEMA DE DISEÑO & VARIABLES --- */
 :root {
+    color-scheme: light;
     --font-family: 'Poppins', system-ui, -apple-system, sans-serif;
     
     /* Paleta de Colores - Tema Claro */
@@ -53,6 +54,7 @@
 }
 
 html.dark {
+    color-scheme: dark;
     --bg-color: #090e1a;          /* Soft midnight slate black */
     --card-bg: #131b2e;           /* Sleek dark slate blue-gray */
     --text-color: #f8fafc;        /* Cool off-white */
@@ -128,6 +130,10 @@ html.pwa-standalone img,
 html.pwa-standalone svg,
 html.pwa-standalone a {
     -webkit-user-drag: none;
+}
+
+html {
+    background-color: var(--bg-color);
 }
 
 body {
