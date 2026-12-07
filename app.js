@@ -7475,25 +7475,13 @@ function initNativeAppBehavior() {
         document.addEventListener(evt, (e) => e.preventDefault(), { passive: false });
     });
 
-    // Haptic al presionar cualquier boton o tarjeta interactiva
+    // Haptic solo al completar tap/clic (press + release) en botones, nunca al deslizar/hacer scroll
     const interactiveSelector = 'button, [role="button"], .btn-primary, .btn-neutral, .menu-card, .translate-option, .workspace-option-card';
-    let lastPointerHapticAt = 0;
-
-    document.addEventListener('pointerdown', (e) => {
-        const targetEl = e.target && e.target.closest ? e.target.closest(interactiveSelector) : null;
-        if (!targetEl || targetEl.disabled || targetEl.getAttribute('aria-disabled') === 'true') return;
-        if (!navigator.userActivation || navigator.userActivation.hasBeenActive) {
-            triggerHaptic(12);
-            lastPointerHapticAt = Date.now();
-        }
-    }, { passive: true });
 
     document.addEventListener('click', (e) => {
         const targetEl = e.target && e.target.closest ? e.target.closest(interactiveSelector) : null;
         if (!targetEl || targetEl.disabled || targetEl.getAttribute('aria-disabled') === 'true') return;
-        if (Date.now() - lastPointerHapticAt > 400) {
-            triggerHaptic(12);
-        }
+        triggerHaptic(12);
     });
 
     // Swipe desde el borde izquierdo para volver atras (sin bloquear scroll vertical normal)
