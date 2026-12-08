@@ -7860,13 +7860,16 @@ function syncPwaBottomDockVisibility() {
     const dock = document.getElementById('pwa-bottom-dock');
     const isModuleView = currentModule === 'personales' || currentModule === 'tesoreria';
     const shouldShow = isPwaMobileDockMode() && Boolean(currentUser) && isModuleView;
+    const lockScroll = isPwaMobileDockMode() && (!currentUser || currentModule === 'menu');
 
     if (dock) {
         dock.classList.toggle('hidden-element', !shouldShow);
     }
+    document.documentElement.classList.toggle('pwa-no-scroll', lockScroll);
     if (document.body) {
         document.body.classList.toggle('pwa-dock-visible', shouldShow);
         document.body.classList.toggle('menu-view', Boolean(currentUser) && currentModule === 'menu');
+        document.body.classList.toggle('pwa-no-scroll', lockScroll);
     }
 }
 
