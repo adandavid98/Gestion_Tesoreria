@@ -578,6 +578,11 @@ function initApp() {
         if (typeof initCollapsibleActions === 'function') {
             initCollapsibleActions();
         }
+
+        // 8. Menú inferior flotante para PWA móvil
+        if (typeof initPwaBottomDock === 'function') {
+            initPwaBottomDock();
+        }
     } catch (err) {
         console.error("Error en initApp:", err);
     }
@@ -662,6 +667,9 @@ onAuthStateChanged(auth, async (user) => {
         menuSection.classList.add('hidden-element');
         personalFinancesContainer.classList.add('hidden-element');
         if (btnBackToMenu) btnBackToMenu.classList.add('hidden-element');
+        if (typeof syncPwaBottomDockVisibility === 'function') {
+            syncPwaBottomDockVisibility();
+        }
         
         updateCopilotVisibility();
         render();
@@ -2023,6 +2031,15 @@ function showModule(moduleName, options = {}) {
         updateModulePermissionUI('personales');
         renderPersonalFinances();
     }
+
+    if (moduleName === 'tesoreria' || moduleName === 'personales') {
+        if (typeof setPwaModuleTab === 'function') {
+            setPwaModuleTab('resumen', { skipScroll: true });
+        }
+    }
+    if (typeof syncPwaBottomDockVisibility === 'function') {
+        syncPwaBottomDockVisibility();
+    }
     
     updateCopilotVisibility();
 }
@@ -2492,6 +2509,10 @@ function startEditPersonalExpense(id) {
         `;
     }
     
+    if (isPwaMobileDockMode()) {
+        setPwaModuleTab('registrar', { skipScroll: true });
+    }
+
     // Scroll suave hacia arriba
     const formSection = document.querySelector('.pf-form-section');
     if (formSection) {
@@ -5125,6 +5146,10 @@ function startEditTransaction(id) {
         </svg>
     `;
     
+    if (isPwaMobileDockMode()) {
+        setPwaModuleTab('registrar', { skipScroll: true });
+    }
+
     // Scroll suave hacia arriba para que el usuario vea el formulario cargado
     window.scrollTo({
         top: 0,
@@ -7385,6 +7410,10 @@ function getBackNavigationTarget() {
         return { type: 'dropdown', element: translateDropdown };
     }
 
+    if (currentUser && (currentModule === 'personales' || currentModule === 'tesoreria') && isPwaMobileDockMode() && currentPwaTab !== 'resumen') {
+        return { type: 'pwa-tab' };
+    }
+
     if (currentUser && currentModule !== 'menu') {
         return { type: 'module' };
     }
@@ -7435,6 +7464,11 @@ function performBackNavigation() {
         target.element.classList.remove('active');
         const triggerBtn = document.getElementById('translate-trigger-btn');
         if (triggerBtn) triggerBtn.setAttribute('aria-expanded', 'false');
+        return true;
+    }
+
+    if (target.type === 'pwa-tab') {
+        setPwaModuleTab('resumen');
         return true;
     }
 
@@ -7523,7 +7557,7 @@ function initNativeAppBehavior() {
         }
         if (!currentUser) return;
         const target = getBackNavigationTarget();
-        if (target && (target.type === 'copilot' || target.type === 'dropdown')) {
+        if (target && (target.type === 'copilot' || target.type === 'dropdown' || target.type === 'pwa-tab')) {
             performBackNavigation();
             history.pushState({ appModule: currentModule }, '');
             if (isPwaStandalone()) triggerHaptic(12);
@@ -7541,6 +7575,9 @@ function initNativeAppBehavior() {
         window.matchMedia('(display-mode: standalone)').addEventListener('change', () => {
             syncStandaloneModeClass();
             updatePwaInstallButtonVisibility();
+            if (typeof syncPwaBottomDockVisibility === 'function') {
+                syncPwaBottomDockVisibility();
+            }
         });
     } catch (_) {}
 
@@ -7809,5 +7846,94 @@ function initCollapsibleActions() {
         });
     });
 }
+
+// --- MENÚ INFERIOR FLOTANTE ESTILO A (SOLO PWA MÓVIL) ---
+let currentPwaTab = 'resumen';
+const PWA_VALID_TABS = ['resumen', 'registrar', 'graficos', 'acciones'];
+
+function isPwaMobileDockMode() {
+    return isPwaStandalone() && window.matchMedia('(max-width: 768px)').matches;
+}
+
+function syncPwaBottomDockVisibility() {
+    const dock = document.getElementById('pwa-bottom-dock');
+    const isModuleView = currentModule === 'personales' || currentModule === 'tesoreria';
+    const shouldShow = isPwaMobileDockMode() && Boolean(currentUser) && isModuleView;
+
+    if (dock) {
+        dock.classList.toggle('hidden-element', !shouldShow);
+    }
+    if (document.body) {
+        document.body.classList.toggle('pwa-dock-visible', shouldShow);
+    }
+}
+
+function setPwaModuleTab(tabName, options = {}) {
+    const { skipScroll = false } = options;
+    const nextTab = PWA_VALID_TABS.includes(tabName) ? tabName : 'resumen';
+    currentPwaTab = nextTab;
+
+    if (personalFinancesContainer) {
+        personalFinancesContainer.setAttribute('data-pwa-active-tab', nextTab);
+    }
+    if (dashboardContainer) {
+        dashboardContainer.setAttribute('data-pwa-active-tab', nextTab);
+    }
+
+    const dock = document.getElementById('pwa-bottom-dock');
+    if (dock) {
+        dock.querySelectorAll('.pwa-dock-btn').forEach((btn) => {
+            const isActive = btn.dataset.pwaTab === nextTab;
+            btn.classList.toggle('is-active', isActive);
+            if (isActive) {
+                btn.setAttribute('aria-current', 'page');
+            } else {
+                btn.removeAttribute('aria-current');
+            }
+        });
+    }
+
+    if (nextTab === 'acciones') {
+        const activeSection = currentModule === 'personales'
+            ? document.getElementById('pf-actions-section')
+            : document.getElementById('t-actions-section');
+        if (activeSection) {
+            setActionsSectionOpen(activeSection, true);
+        }
+    }
+
+    if (nextTab === 'graficos') {
+        requestAnimationFrame(() => {
+            [pfDonutChartInstance, pfBarChartInstance, tDonutChartInstance, tBarChartInstance].forEach((chart) => {
+                try {
+                    if (chart && typeof chart.resize === 'function') {
+                        chart.resize();
+                        chart.update('none');
+                    }
+                } catch (_) {}
+            });
+        });
+    }
+
+    if (!skipScroll) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+}
+
+function initPwaBottomDock() {
+    const dock = document.getElementById('pwa-bottom-dock');
+    if (dock) {
+        dock.querySelectorAll('.pwa-dock-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                setPwaModuleTab(btn.dataset.pwaTab);
+            });
+        });
+    }
+
+    setPwaModuleTab('resumen', { skipScroll: true });
+    syncPwaBottomDockVisibility();
+    window.addEventListener('resize', syncPwaBottomDockVisibility);
+}
+
 
 
