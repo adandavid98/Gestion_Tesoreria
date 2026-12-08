@@ -6873,102 +6873,91 @@ function renderTCharts() {
 
 // --- COPILOT DE FINANZAS PERSONALES LOGIC ---
 
+function updateCopilotStatusBadge(mode = 'online') {
+    const indicator = document.getElementById('copilot-status-indicator');
+    if (!indicator) return;
+
+    const isOffline = mode === 'offline' || mode === 'local' || (typeof navigator !== 'undefined' && navigator.onLine === false);
+    indicator.classList.toggle('online', !isOffline);
+    indicator.classList.toggle('offline', isOffline);
+
+    if (mode === 'ai') {
+        indicator.textContent = 'IA activa';
+    } else if (mode === 'local') {
+        indicator.textContent = 'Modo local';
+    } else if (isOffline) {
+        indicator.textContent = 'Modo offline';
+    } else {
+        indicator.textContent = 'En línea';
+    }
+}
+
 function initCopilot() {
     const btnToggle = document.getElementById('btn-pf-copilot-toggle');
     const btnClose = document.getElementById('btn-copilot-close');
-    const btnSettings = document.getElementById('btn-copilot-settings');
-    const btnSaveKey = document.getElementById('btn-copilot-save-key');
-    const inputKey = document.getElementById('copilot-api-key-input');
+    const btnReset = document.getElementById('btn-copilot-reset');
     const formInput = document.getElementById('copilot-input-form');
-    const messageInput = document.getElementById('copilot-message-input');
-    
+
     if (!btnToggle) return;
-    
-    // Inicializar clave API si no existe en localStorage
-    if (!localStorage.getItem('copilot_api_key')) {
-        localStorage.setItem('copilot_api_key', DEFAULT_GEMINI_KEY);
-    }
-    
-    // Configurar valor del input con la clave guardada
-    if (inputKey) {
-        inputKey.value = localStorage.getItem('copilot_api_key') || '';
-    }
-    
-    updateKeyStatusText();
-    
+
+    updateCopilotStatusBadge(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'online');
+
+    window.addEventListener('online', () => updateCopilotStatusBadge('online'));
+    window.addEventListener('offline', () => updateCopilotStatusBadge('offline'));
+
     // Evento de abrir/cerrar chat
     btnToggle.addEventListener('click', toggleCopilotChat);
-    
+
     if (btnClose) {
         btnClose.addEventListener('click', () => {
             const container = document.getElementById('pf-copilot-container');
             if (container) container.classList.remove('active');
-            
+
             const chatIcon = document.querySelector('.btn-pf-copilot-toggle .chat-icon');
             const closeIcon = document.querySelector('.btn-pf-copilot-toggle .close-icon');
             if (chatIcon) chatIcon.classList.remove('hidden-element');
             if (closeIcon) closeIcon.classList.add('hidden-element');
         });
     }
-    
-    if (btnSettings) {
-        btnSettings.addEventListener('click', () => {
-            const panel = document.getElementById('copilot-settings-panel');
-            if (panel) panel.classList.toggle('hidden-element');
-        });
-    }
-    
-    if (btnSaveKey) {
-        btnSaveKey.addEventListener('click', () => {
-            const keyVal = inputKey.value.trim();
-            if (keyVal) {
-                localStorage.setItem('copilot_api_key', keyVal);
-                showToast('Clave API guardada con exito.', 'success');
-            } else {
-                localStorage.removeItem('copilot_api_key');
-                showToast('Clave API eliminada. Se usar! el motor local.', 'info');
+
+    if (btnReset) {
+        btnReset.addEventListener('click', () => {
+            resetCopilotHistory();
+            if (typeof triggerHaptic === 'function' && isPwaStandalone()) {
+                triggerHaptic(10);
             }
-            updateKeyStatusText();
-            const panel = document.getElementById('copilot-settings-panel');
-            if (panel) panel.classList.add('hidden-element');
         });
     }
-    
+
     if (formInput) {
         formInput.addEventListener('submit', handleCopilotSendMessage);
     }
-    
+
     // Primer mensaje de bienvenida
     resetCopilotHistory();
 }
 
 function updateKeyStatusText() {
+    // Mantenido por compatibilidad en caso de existir el elemento
     const statusText = document.getElementById('copilot-key-status');
     if (!statusText) return;
-    const currentKey = localStorage.getItem('copilot_api_key');
-    if (currentKey) {
-        statusText.textContent = " Clave API activa. Modo IA inteligente habilitado.";
-        statusText.style.color = "#10b981"; // verde
-    } else {
-        statusText.textContent = "u Sin Clave API. Usando Modo Local b!sico.";
-        statusText.style.color = "#f59e0b"; // naranja
-    }
+    statusText.textContent = 'Copilot activo (IA + motor local).';
+    statusText.style.color = '#10b981';
 }
 
 function toggleCopilotChat() {
     const container = document.getElementById('pf-copilot-container');
     if (!container) return;
-    
+
     container.classList.toggle('active');
-    
+
     const chatIcon = document.querySelector('.btn-pf-copilot-toggle .chat-icon');
     const closeIcon = document.querySelector('.btn-pf-copilot-toggle .close-icon');
-    
+
     if (container.classList.contains('active')) {
         if (chatIcon) chatIcon.classList.add('hidden-element');
         if (closeIcon) closeIcon.classList.remove('hidden-element');
-        
-        // Scroll al fondo al abrir
+
         const messagesContainer = document.getElementById('copilot-messages-container');
         if (messagesContainer) {
             setTimeout(() => {
@@ -6984,29 +6973,27 @@ function toggleCopilotChat() {
 function updateCopilotVisibility() {
     const copilotContainer = document.getElementById('pf-copilot-container');
     if (!copilotContainer) return;
-    
+
     if (currentUser && currentModule === 'personales') {
         copilotContainer.classList.remove('hidden-element');
         document.body.classList.add('has-copilot');
     } else {
         copilotContainer.classList.add('hidden-element');
         document.body.classList.remove('has-copilot');
-        // Asegurar que el chat est! cerrado
         copilotContainer.classList.remove('active');
         const chatIcon = document.querySelector('.btn-pf-copilot-toggle .chat-icon');
         const closeIcon = document.querySelector('.btn-pf-copilot-toggle .close-icon');
         if (chatIcon) chatIcon.classList.remove('hidden-element');
         if (closeIcon) closeIcon.classList.add('hidden-element');
     }
-    
-    // Sincronizar tambien la visibilidad del boton de scroll-to-top
+
     updateScrollTopButtonVisibility();
 }
 
 function updateScrollTopButtonVisibility() {
     const btnScrollTop = document.getElementById('btn-scroll-top');
     if (!btnScrollTop) return;
-    
+
     const isInsideModule = currentUser && (currentModule === 'tesoreria' || currentModule === 'personales');
     if (isInsideModule && window.scrollY > 300) {
         btnScrollTop.classList.add('visible');
@@ -7018,50 +7005,103 @@ function updateScrollTopButtonVisibility() {
 function resetCopilotHistory() {
     const container = document.getElementById('copilot-messages-container');
     if (!container) return;
-    
+
     container.innerHTML = '';
     copilotMessages = [];
-    
-    const greetingText = `!Hola! Soy tu **Copilot de Finanzas Personales** a.
-Puedo analizar tus ingresos y gastos registrados de este mes para darte consejos pr!cticos de ahorro y responder tus preguntas.
 
-**Prueba a preguntarme:**
-* *?Cu!l es mi saldo disponible?*
-* *?Cu!nto dinero puedo gastar en salidas en base a mi saldo?*
-* *?Cu!nto he gastado este mes y cu!nto tengo pendiente?*`;
-    
-    appendCopilotMessage('assistant', greetingText);
+    const greetingText = `¡Hola! Soy tu **Copilot de Finanzas Personales**.\n\nAnalizo tus ingresos, gastos fijos y variables del período seleccionado para darte recomendaciones prácticas y responder cualquier duda sobre tu presupuesto.`;
+
+    appendCopilotMessage('assistant', greetingText, { recordHistory: false });
 }
 
-function appendCopilotMessage(sender, text) {
+function escapeCopilotHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function formatCopilotInline(escapedText) {
+    return escapedText
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+}
+
+function formatCopilotMarkdown(text) {
+    const lines = String(text || '').replace(/\r\n/g, '\n').split('\n');
+    const htmlParts = [];
+    let inList = false;
+
+    for (const rawLine of lines) {
+        const trimmed = rawLine.trim();
+        const listMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+
+        if (listMatch) {
+            if (!inList) {
+                htmlParts.push('<ul>');
+                inList = true;
+            }
+            htmlParts.push(`<li>${formatCopilotInline(escapeCopilotHtml(listMatch[1]))}</li>`);
+        } else {
+            if (inList) {
+                htmlParts.push('</ul>');
+                inList = false;
+            }
+            if (trimmed === '') {
+                if (htmlParts.length > 0 && htmlParts[htmlParts.length - 1] !== '<br>') {
+                    htmlParts.push('<br>');
+                }
+            } else {
+                if (htmlParts.length > 0 && !['<br>', '</ul>'].includes(htmlParts[htmlParts.length - 1])) {
+                    htmlParts.push('<br>');
+                }
+                htmlParts.push(formatCopilotInline(escapeCopilotHtml(rawLine)));
+            }
+        }
+    }
+
+    if (inList) {
+        htmlParts.push('</ul>');
+    }
+
+    return htmlParts.join('').replace(/(<br>)+$/g, '');
+}
+
+function appendCopilotMessage(sender, text, options = {}) {
+    const { recordHistory = true } = options;
     const container = document.getElementById('copilot-messages-container');
     if (!container) return;
-    
+
     removeTypingBubble();
-    
+
+    if (recordHistory) {
+        copilotMessages.push({
+            role: sender === 'user' ? 'user' : 'model',
+            text: String(text || '')
+        });
+        if (copilotMessages.length > 16) {
+            copilotMessages = copilotMessages.slice(-16);
+        }
+    }
+
     const msgDiv = document.createElement('div');
     msgDiv.className = `copilot-message ${sender}`;
-    
+
     const bubble = document.createElement('div');
     bubble.className = 'copilot-message-bubble';
-    
-    // Parseo b!sico de negritas **texto** a <strong>texto</strong> y saltos de linea
-    let formattedText = text
-        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-        .replace(/\n/g, '<br>');
-        
-    bubble.innerHTML = formattedText;
-    
+    bubble.innerHTML = formatCopilotMarkdown(text);
+
     const time = document.createElement('span');
     time.className = 'copilot-message-time';
     const now = new Date();
     time.textContent = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    
+
     msgDiv.appendChild(bubble);
     msgDiv.appendChild(time);
     container.appendChild(msgDiv);
-    
-    // Mantener scroll abajo
+
     container.scrollTop = container.scrollHeight;
 }
 
@@ -7092,225 +7132,458 @@ function removeTypingBubble() {
     if (bubble) bubble.remove();
 }
 
-async function handleCopilotSendMessage(e) {
-    e.preventDefault();
-    
-    const messageInput = document.getElementById('copilot-message-input');
-    const sendBtn = document.getElementById('btn-pf-copilot-toggle');
-    const messageForm = document.getElementById('copilot-input-form');
-    
-    if (!messageInput) return;
-    
-    const text = messageInput.value.trim();
-    if (!text) return;
-    
-    // Mostrar mensaje del usuario
-    appendCopilotMessage('user', text);
-    messageInput.value = '';
-    messageInput.disabled = true;
-    
-    // Mostrar estado "escribiendo..."
-    showTypingBubble();
-    
-    // Obtener data financiera del periodo seleccionado
-    const isAllMonths = pfFilterMonth.value === 'all';
-    const selMonth = isAllMonths ? null : parseInt(pfFilterMonth.value);
-    const selYear = parseInt(pfFilterYear.value);
-    
-    // Filtrar gastos
-    const filteredExpenses = personalExpenses.filter(e => {
-        if (!e.fecha) return false;
+function normalizeCopilotText(str) {
+    return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+}
+
+function buildCopilotPeriodContext() {
+    const isAllMonths = !pfFilterMonth || pfFilterMonth.value === 'all';
+    const selMonth = isAllMonths ? null : parseInt(pfFilterMonth.value, 10);
+    const selYear = pfFilterYear && pfFilterYear.value ? parseInt(pfFilterYear.value, 10) : new Date().getFullYear();
+
+    const filteredExpenses = (Array.isArray(personalExpenses) ? personalExpenses : []).filter(e => {
+        if (!e || !e.fecha) return false;
         const [year, month] = e.fecha.split('-').map(Number);
         return year === selYear && (isAllMonths || (month - 1) === selMonth);
     });
-    
-    // Calcular totales
+
     let totalPaid = 0;
     let totalPending = 0;
+    let fixedTotal = 0;
+    let variableTotal = 0;
+    let fixedCount = 0;
+    let variableCount = 0;
+    const categoryTotals = {};
+    const pendingList = [];
+
     filteredExpenses.forEach(e => {
         const amt = parseFloat(e.monto) || 0;
+        const cat = (e.categoria || 'Sin categoría').trim() || 'Sin categoría';
+        categoryTotals[cat] = (categoryTotals[cat] || 0) + amt;
+
         if (e.estado === 'pagado') {
             totalPaid += amt;
         } else {
             totalPending += amt;
+            pendingList.push(e);
+        }
+
+        if (e.tipo === 'fijo') {
+            fixedTotal += amt;
+            fixedCount += 1;
+        } else {
+            variableTotal += amt;
+            variableCount += 1;
         }
     });
-    
+
     let currentIncome = 0;
-    let periodName = "";
+    let periodName = '';
     if (isAllMonths) {
-        periodName = `Todo el ano ${selYear}`;
+        periodName = `Todo el año ${selYear}`;
         let annualSum = 0;
-        Object.keys(personalIncomes).forEach(key => {
+        Object.keys(personalIncomes || {}).forEach(key => {
             if (key.startsWith(`${selYear}-`)) {
                 annualSum += parseFloat(personalIncomes[key]) || 0;
             }
         });
         currentIncome = annualSum;
     } else {
-        const monthsNames = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
-        periodName = `${monthsNames[selMonth]} ${selYear}`;
-        const monthStr = String(selMonth + 1).padStart(2, '0');
+        const monthsNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+        const safeMonth = Number.isInteger(selMonth) && selMonth >= 0 && selMonth < 12 ? selMonth : new Date().getMonth();
+        periodName = `${monthsNames[safeMonth]} ${selYear}`;
+        const monthStr = String(safeMonth + 1).padStart(2, '0');
         const periodKey = `${selYear}-${monthStr}`;
-        currentIncome = parseFloat(personalIncomes[periodKey]) || 0.00;
+        currentIncome = parseFloat((personalIncomes || {})[periodKey]) || 0.00;
     }
-    
-    const balance = currentIncome - totalPaid;
+
     const totalSpent = totalPaid + totalPending;
-    
-    const apiKey = localStorage.getItem('copilot_api_key');
-    
-    // Intentar responder
-    try {
-        if (apiKey) {
-            // --- MODO INTELIGENTE CON GEMINI API ---
-            
-            // Mapear los gastos a una estructura compacta
-            const expensesListCompact = filteredExpenses.map(e => ({
-                concepto: e.concepto,
-                monto: e.monto,
-                tipo: e.tipo,
-                estado: e.estado,
-                fecha: e.fecha,
-                categoria: e.categoria || 'Sin categoria'
-            }));
-            
-            const systemPrompt = `Eres un asesor financiero personal experto e inteligente para el usuario.
-Tu tarea es responder preguntas personalizadas sobre su presupuesto, ingresos, gastos y saldo restante para el periodo seleccionado.
-A continuacion se proporciona la informacion financiera en tiempo real extraida del sistema de su navegador:
-- Periodo seleccionado: ${periodName}
-- Ingreso/Presupuesto del mes: RD$ ${currentIncome.toFixed(2)}
-- Total Gastado (Ya Pagado): RD$ ${totalPaid.toFixed(2)}
-- Total Pendiente por Pagar: RD$ ${totalPending.toFixed(2)}
-- Saldo Disponible actual (Ingreso - Gastado Pagado): RD$ ${balance.toFixed(2)}
-- Balance Restante Neto Total (Ingreso - Total Gastos): ${(currentIncome - totalSpent).toFixed(2)}
+    const balance = currentIncome - totalPaid;
+    const netBalance = currentIncome - totalSpent;
+
+    const topCategories = Object.entries(categoryTotals)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, total]) => ({ name, total }));
+
+    const sortedByAmount = [...filteredExpenses].sort((a, b) => (parseFloat(b.monto) || 0) - (parseFloat(a.monto) || 0));
+    const sortedPending = [...pendingList].sort((a, b) => (parseFloat(b.monto) || 0) - (parseFloat(a.monto) || 0));
+
+    return {
+        isAllMonths,
+        selMonth,
+        selYear,
+        periodName,
+        currentIncome,
+        totalPaid,
+        totalPending,
+        totalSpent,
+        balance,
+        netBalance,
+        fixedTotal,
+        variableTotal,
+        fixedCount,
+        variableCount,
+        filteredExpenses,
+        topCategories,
+        topExpense: sortedByAmount[0] || null,
+        sortedPending
+    };
+}
+
+function generateSmartOfflineReply(userText, ctx) {
+    const norm = normalizeCopilotText(userText);
+    const fmt = (val) => (typeof formatCurrency === 'function' ? formatCurrency(val) : `RD$ ${(Number(val) || 0).toFixed(2)}`);
+    const {
+        periodName,
+        currentIncome,
+        totalPaid,
+        totalPending,
+        totalSpent,
+        balance,
+        netBalance,
+        fixedTotal,
+        variableTotal,
+        fixedCount,
+        variableCount,
+        filteredExpenses,
+        topCategories,
+        topExpense,
+        sortedPending,
+        selYear
+    } = ctx;
+
+    // 1. Evaluar si el usuario pregunta si puede gastar un monto específico (ej: "¿puedo gastar 3500?")
+    const amountMatch = norm.match(/(?:rd\$|\$)?\s*(\d+(?:[.,]\d{1,2})?)/);
+    const hasAffordabilityIntent = /\b(puedo|alcanza|alcanzara|comprar|gastar|pagar|sacar|presupuestar|costear|permitir)\b/.test(norm);
+    if (amountMatch && hasAffordabilityIntent) {
+        const cleanNum = parseFloat(amountMatch[1].replace(/,/g, ''));
+        if (!isNaN(cleanNum) && cleanNum > 0) {
+            if (currentIncome <= 0 && balance <= 0) {
+                return `En **${periodName}** aún no tienes un ingreso/presupuesto registrado para evaluar ese gasto de **${fmt(cleanNum)}**.\n\nTe recomiendo primero ingresar tu presupuesto mensual arriba para calcular tu margen real.`;
+            }
+            if (cleanNum <= netBalance) {
+                const afterNet = netBalance - cleanNum;
+                return `**Sí, puedes cubrir ${fmt(cleanNum)}** en **${periodName}** sin afectar tus pagos pendientes.\n` +
+                    `- Saldo disponible actual: **${fmt(balance)}**\n` +
+                    `- Pendientes por pagar: **${fmt(totalPending)}**\n` +
+                    `- Margen libre que te quedaría después de ese gasto: **${fmt(afterNet)}**`;
+            }
+            if (cleanNum <= balance) {
+                const shortfall = cleanNum - Math.max(0, netBalance);
+                return `Tienes **${fmt(balance)}** disponibles ahora, pero **${fmt(cleanNum)} comprometería tus gastos pendientes** (${fmt(totalPending)}).\n\nSi realizas ese gasto, te faltarían **${fmt(shortfall)}** para terminar de cubrir todos tus compromisos de **${periodName}**.`;
+            }
+            return `**No te alcanza dentro de ${periodName}:** tu saldo disponible actual es **${fmt(balance)}**, así que te faltarían **${fmt(cleanNum - Math.max(0, balance))}** para cubrir **${fmt(cleanNum)}** (y aún tienes **${fmt(totalPending)}** pendientes).`;
+        }
+    }
+
+    // 2. Búsqueda específica por categoría o concepto presente en los gastos del período
+    const stopwords = new Set([
+        'que', 'como', 'cual', 'cuales', 'cuanto', 'cuanta', 'cuantos', 'tengo', 'para', 'con', 'mis',
+        'los', 'las', 'una', 'uno', 'unos', 'del', 'este', 'esta', 'mes', 'ano', 'puedo', 'gastar',
+        'gasto', 'gastos', 'saldo', 'balance', 'presupuesto', 'dinero', 'hay', 'por', 'sobre', 'donde',
+        'estan', 'esta', 'pagar', 'pagado', 'pendiente', 'pendientes', 'fijo', 'fijos', 'variable',
+        'variables', 'todo', 'total', 'resumen', 'consejo', 'dime', 'sobre', 'hola', 'buenos', 'buenas',
+        'dias', 'tardes', 'noches', 'favor', 'ver', 'mostrar', 'muestra', 'saber', 'quiero', 'cuanto'
+    ]);
+    const queryWords = norm
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 3 && !stopwords.has(w));
+
+    if (queryWords.length > 0 && filteredExpenses.length > 0) {
+        const matchedItems = filteredExpenses.filter(e => {
+            const haystack = normalizeCopilotText(`${e.concepto || ''} ${e.categoria || ''}`);
+            return queryWords.some(w => haystack.includes(w));
+        });
+        if (matchedItems.length > 0 && matchedItems.length < filteredExpenses.length) {
+            const matchTotal = matchedItems.reduce((s, e) => s + (parseFloat(e.monto) || 0), 0);
+            const matchPaid = matchedItems.filter(e => e.estado === 'pagado').reduce((s, e) => s + (parseFloat(e.monto) || 0), 0);
+            const matchPending = matchTotal - matchPaid;
+            const lines = matchedItems.slice(0, 5).map(e =>
+                `- **${e.concepto}**: ${fmt(parseFloat(e.monto) || 0)} (${e.estado === 'pagado' ? 'Pagado' : 'Pendiente'})`
+            ).join('\n');
+            return `Encontré **${matchedItems.length}** registro(s) relacionados en **${periodName}** por un total de **${fmt(matchTotal)}** (${fmt(matchPaid)} pagados, ${fmt(matchPending)} pendientes):\n${lines}`;
+        }
+    }
+
+    // 3. Recomendación de salidas / gastos discrecionales
+    if (/\b(salida|salidas|ocio|entretenimiento|fin de semana|cine|restaurante|cena|diversion|discrecional)\b/.test(norm)) {
+        const safeBase = Math.max(0, netBalance);
+        const maxSalidasRecomendado = safeBase * 0.15;
+        const gastosDiscrecionales = filteredExpenses.filter(e => {
+            const textAll = normalizeCopilotText(`${e.categoria || ''} ${e.concepto || ''}`);
+            return /(salida|comida|supermercado|entretenimiento|cine|cena|restaurante|cafe|delivery)/.test(textAll);
+        });
+        const totalDisc = gastosDiscrecionales.reduce((sum, e) => sum + (parseFloat(e.monto) || 0), 0);
+        const restante = Math.max(0, maxSalidasRecomendado - totalDisc);
+
+        if (netBalance <= 0) {
+            return `En **${periodName}** tu balance neto proyectado (después de cubrir pendientes por **${fmt(totalPending)}**) es **${fmt(netBalance)}**.\n\nPor ahora conviene pausar salidas no esenciales hasta aumentar presupuesto o liberar gastos.`;
+        }
+        return `Considerando tus gastos pendientes (**${fmt(totalPending)}**), tu margen neto real es **${fmt(netBalance)}**.\n` +
+            `- Tope prudente para salidas (15%): **${fmt(maxSalidasRecomendado)}**\n` +
+            `- Ya registrado en salidas/comida: **${fmt(totalDisc)}**\n` +
+            `- Margen sugerido disponible para gastar: **${fmt(restante)}**`;
+    }
+
+    // 4. Desglose por categorías / mayor gasto / en qué se va el dinero
+    if (/\b(categoria|categorias|donde|mayor|mas alto|mas caro|caro|top|distribucion|desglose|rubro)\b/.test(norm)) {
+        if (filteredExpenses.length === 0) {
+            return `Aún no tienes gastos registrados en **${periodName}** para analizar categorías.`;
+        }
+        const topList = topCategories.slice(0, 4).map(c => {
+            const pct = totalSpent > 0 ? ((c.total / totalSpent) * 100).toFixed(0) : '0';
+            return `- **${c.name}**: ${fmt(c.total)} (${pct}%)`;
+        }).join('\n');
+        const topLine = topExpense
+            ? `\n\nEl gasto individual más alto es **${topExpense.concepto}** con **${fmt(parseFloat(topExpense.monto) || 0)}**.`
+            : '';
+        return `Principales categorías de gasto en **${periodName}**:\n${topList}${topLine}`;
+    }
+
+    // 5. Gastos fijos vs variables
+    if (/\b(fijo|fijos|variable|variables|imprevisto|imprevistos)\b/.test(norm)) {
+        const fixedPct = totalSpent > 0 ? ((fixedTotal / totalSpent) * 100).toFixed(0) : '0';
+        const varPct = totalSpent > 0 ? ((variableTotal / totalSpent) * 100).toFixed(0) : '0';
+        return `Distribución por tipo de gasto en **${periodName}**:\n` +
+            `- **Gastos Fijos** (${fixedCount}): **${fmt(fixedTotal)}** (${fixedPct}%)\n` +
+            `- **Gastos Variables** (${variableCount}): **${fmt(variableTotal)}** (${varPct}%)`;
+    }
+
+    // 6. Pendientes por pagar
+    if (/\b(pendiente|pendientes|por pagar|falta|faltan|debo|deuda|cuentas)\b/.test(norm)) {
+        if (sortedPending.length === 0) {
+            return `¡Excelente! No tienes ningún gasto pendiente por pagar en **${periodName}**. Todo lo registrado (${fmt(totalPaid)}) ya está cubierto.`;
+        }
+        const itemsText = sortedPending.slice(0, 5).map(e =>
+            `- **${e.concepto}**: ${fmt(parseFloat(e.monto) || 0)}`
+        ).join('\n');
+        const extraNote = sortedPending.length > 5 ? `\n*(y ${sortedPending.length - 5} pendiente(s) más)*` : '';
+        return `Tienes **${sortedPending.length} gasto(s) pendiente(s)** en **${periodName}** por **${fmt(totalPending)}**:\n${itemsText}${extraNote}`;
+    }
+
+    // 7. Gastos totales / pagados
+    if (/\b(gasto|gastos|gastado|pagado|pagados|egreso|egresos)\b/.test(norm)) {
+        const pctUsed = currentIncome > 0 ? ` (${((totalSpent / currentIncome) * 100).toFixed(0)}% de tu presupuesto)` : '';
+        return `En **${periodName}** llevas un total de **${fmt(totalSpent)}** en gastos${pctUsed}:\n` +
+            `- **Pagados:** ${fmt(totalPaid)}\n` +
+            `- **Pendientes:** ${fmt(totalPending)}\n` +
+            `- **Fijos / Variables:** ${fmt(fixedTotal)} / ${fmt(variableTotal)}`;
+    }
+
+    // 8. Saldo / disponible / presupuesto / ingresos
+    if (/\b(saldo|disponible|balance|presupuesto|ingreso|ingresos|queda|quedan|cuanto tengo)\b/.test(norm)) {
+        const pctPaid = currentIncome > 0 ? ((totalPaid / currentIncome) * 100).toFixed(0) : '0';
+        return `Estado de tu presupuesto en **${periodName}**:\n` +
+            `- **Ingreso / Presupuesto:** ${fmt(currentIncome)}\n` +
+            `- **Disponible ahora:** ${fmt(balance)} (${pctPaid}% pagado)\n` +
+            `- **Pendiente por pagar:** ${fmt(totalPending)}\n` +
+            `- **Balance neto proyectado:** ${fmt(netBalance)}`;
+    }
+
+    // 9. Resumen anual / promedio
+    if (/\b(ano|anual|promedio|mensual|meses|historico)\b/.test(norm)) {
+        const yearExpenses = (Array.isArray(personalExpenses) ? personalExpenses : []).filter(e =>
+            e && e.fecha && e.fecha.startsWith(`${selYear}-`)
+        );
+        const yearTotal = yearExpenses.reduce((s, e) => s + (parseFloat(e.monto) || 0), 0);
+        const monthsWithData = new Set(yearExpenses.map(e => e.fecha.slice(0, 7))).size;
+        const avgMonthly = monthsWithData > 0 ? yearTotal / monthsWithData : 0;
+        return `Resumen del año **${selYear}**:\n` +
+            `- **Total registrado en el año:** ${fmt(yearTotal)} (${yearExpenses.length} gastos)\n` +
+            `- **Meses con registros:** ${monthsWithData}\n` +
+            `- **Promedio mensual de gasto:** ${fmt(avgMonthly)}`;
+    }
+
+    // 10. Resumen ejecutivo / consejos / ahorro / saludo o consulta libre
+    let tip = '';
+    if (currentIncome <= 0) {
+        tip = 'Registra tu ingreso/presupuesto mensual para calcular qué porcentaje llevas comprometido.';
+    } else if (netBalance < 0) {
+        tip = `Tus gastos totales superan el presupuesto por **${fmt(Math.abs(netBalance))}**. Prioriza cubrir tus pendientes esenciales y frena gastos variables.`;
+    } else if (totalSpent / currentIncome >= 0.85) {
+        tip = `Ya comprometiste el **${((totalSpent / currentIncome) * 100).toFixed(0)}%** de tu presupuesto. Mantén un margen estricto hasta fin de mes.`;
+    } else {
+        const ahorroPotencial = Math.max(0, netBalance);
+        tip = `Vas muy bien: proyectas cerrar el período con **${fmt(ahorroPotencial)}** libres. Puedes destinar parte de ese excedente a ahorro o fondo de emergencia.`;
+    }
+
+    const topCatLine = topCategories[0]
+        ? `\n- **Mayor categoría:** ${topCategories[0].name} (${fmt(topCategories[0].total)})`
+        : '';
+
+    return `Resumen de **${periodName}**:\n` +
+        `- **Presupuesto:** ${fmt(currentIncome)}\n` +
+        `- **Pagado / Pendiente:** ${fmt(totalPaid)} / ${fmt(totalPending)}\n` +
+        `- **Balance neto:** ${fmt(netBalance)}${topCatLine}\n\n` +
+        `**Consejo:** ${tip}`;
+}
+
+async function requestCopilotResponse(ctx, userMessage, history) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        return {
+            reply: generateSmartOfflineReply(userMessage, ctx),
+            mode: 'offline'
+        };
+    }
+
+    const expensesListCompact = ctx.filteredExpenses.map(e => ({
+        concepto: e.concepto,
+        monto: e.monto,
+        tipo: e.tipo,
+        estado: e.estado,
+        fecha: e.fecha,
+        categoria: e.categoria || 'Sin categoría'
+    }));
+
+    const systemPrompt = `Eres un asesor financiero personal experto e inteligente para el usuario.
+Tu tarea es responder preguntas personalizadas sobre su presupuesto, ingresos, gastos y saldo restante para el período seleccionado.
+Información financiera en tiempo real:
+- Período seleccionado: ${ctx.periodName}
+- Ingreso/Presupuesto: RD$ ${ctx.currentIncome.toFixed(2)}
+- Total Gastado (Ya Pagado): RD$ ${ctx.totalPaid.toFixed(2)}
+- Total Pendiente por Pagar: RD$ ${ctx.totalPending.toFixed(2)}
+- Saldo Disponible actual (Ingreso - Pagado): RD$ ${ctx.balance.toFixed(2)}
+- Balance Restante Neto Total (Ingreso - Total Gastos): ${ctx.netBalance.toFixed(2)}
+- Gastos Fijos: RD$ ${ctx.fixedTotal.toFixed(2)} (${ctx.fixedCount} ítems)
+- Gastos Variables: RD$ ${ctx.variableTotal.toFixed(2)} (${ctx.variableCount} ítems)
 - Lista de Gastos registrados: ${JSON.stringify(expensesListCompact)}
 
 Reglas de comportamiento:
-1. Responde siempre en espanol, con un tono amable, profesional, conciso y motivador.
-2. Da respuestas breves y directas, de m!ximo 3 o 4 oraciones a menos que te soliciten un desglose.
-3. Utiliza el formato de moneda dominicana "RD$ X,XXX.XX" para los montos.
-4. Si el usuario te pregunta cosas del tipo "?Cu!nto dinero puedo gastar en salidas en base a mi saldo disponible?", analiza:
-   - Su saldo disponible actual.
-   - Si tiene gastos pendientes de pago importantes (que reduzcan su margen real).
-   - Recomienda un limite prudente para esa categoria (por ejemplo, destinar el 10-15% del saldo disponible para no comprometer el presupuesto) y justifica la respuesta con numeros.
-5. Nunca aludas a datos que no existan en el contexto proporcionado ni inventes transacciones.
-6. Si te preguntan sobre el modulo de Tesoreria, aclara de forma atenta que est!s disenado exclusivamente para responder sobre el modulo de Finanzas Personales.`;
+1. Responde siempre en español, con tono amable, profesional, conciso y práctico.
+2. Da respuestas breves y directas (máximo 3 a 5 oraciones o una lista corta), salvo que pidan un desglose amplio.
+3. Utiliza formato de moneda dominicana "RD$ X,XXX.XX" para los montos.
+4. Si preguntan cuánto pueden gastar en salidas/ocio, analiza el saldo disponible y los gastos pendientes reales, sugiriendo un límite prudente (10-15% del margen libre).
+5. Nunca inventes transacciones ni datos fuera del contexto proporcionado.
+6. Si preguntan por el módulo de Tesorería, aclara atentamente que estás enfocado en Finanzas Personales.`;
 
-            const reply = await callGeminiAPI(apiKey, systemPrompt, text);
-            appendCopilotMessage('assistant', reply);
-            
-        } else {
-            // --- MODO LOCAL BaSICO (REGLAS Y REGEX) ---
-            
-            // Simular pequena latencia para que se sienta interactivo
-            await new Promise(resolve => setTimeout(resolve, 800));
-            
-            const lowerText = text.toLowerCase();
-            let reply = "";
-            
-            if (lowerText.includes('saldo') || lowerText.includes('disponible') || lowerText.includes('balance') || lowerText.includes('cuanto tengo')) {
-                reply = `Para el periodo **${periodName}**, tu presupuesto de ingresos es **${formatCurrency(currentIncome)}**.\n\n` + 
-                        `Tu saldo disponible actual es **${formatCurrency(balance)}** (Ingreso mensual menos gastos ya pagados).\n` +
-                        `Si consideras tambien los gastos pendientes (${formatCurrency(totalPending)}), tu balance restante neto al final del mes seria **${formatCurrency(currentIncome - totalSpent)}**.`;
-                        
-            } else if (lowerText.includes('gasto') || lowerText.includes('gastado') || lowerText.includes('gastos') || lowerText.includes('pagar')) {
-                reply = `Durante **${periodName}**, tienes registrados un total de **${formatCurrency(totalSpent)}** en gastos:\n` +
-                        `- **${formatCurrency(totalPaid)}** ya pagados (restados de tu saldo disponible).\n` +
-                        `- **${formatCurrency(totalPending)}** pendientes de pago.`;
-                        
-            } else if (lowerText.includes('salida') || lowerText.includes('salidas') || lowerText.includes('comida') || lowerText.includes('supermercado') || lowerText.includes('entretenimiento') || lowerText.includes('gastar')) {
-                // Recomendacion de salidas basada en el saldo
-                const maxSalidasRecomendado = Math.max(0, balance * 0.15); // 15% del saldo disponible
-                
-                // Buscar si hay gastos previos en categorias de salidas o comida
-                const gastosCategoria = filteredExpenses.filter(e => {
-                    const cat = (e.categoria || '').toLowerCase();
-                    const con = e.concepto.toLowerCase();
-                    return cat.includes('salida') || cat.includes('comida') || cat.includes('supermercado') || cat.includes('entretenimiento') || con.includes('cine') || con.includes('cena') || con.includes('restaurante') || con.includes('salida');
-                });
-                
-                const totalCategoria = gastosCategoria.reduce((sum, e) => sum + (parseFloat(e.monto) || 0), 0);
-                
-                reply = `Tu saldo disponible es **${formatCurrency(balance)}**. Te sugiero destinar como m!ximo un **15%** de este saldo para gastos discrecionales (salidas, comida fuera, entretenimiento), lo cual equivale a **${formatCurrency(maxSalidasRecomendado)}**.\n\n` +
-                        `Actualmente tienes registrados **${formatCurrency(totalCategoria)}** en este tipo de conceptos este mes.\n\n` +
-                        `*Recomendacion:* Si planeas salir, te sugiero un limite de **${formatCurrency(Math.max(0, maxSalidasRecomendado - totalCategoria))}** para no afectar el pago de tus gastos pendientes (${formatCurrency(totalPending)}).`;
-                        
-            } else if (lowerText.includes('ayuda') || lowerText.includes('hola') || lowerText.includes('buenos dias') || lowerText.includes('buenas tardes')) {
-                reply = `!Hola! Estoy listo para ayudarte con tu presupuesto de **${periodName}**.\n\n` +
-                        `Puedes hacerme preguntas sencillas sobre tu **'saldo'**, tus **'gastos'**, o pedirme recomendaciones de **'salidas'**.\n\n` +
-                        `*Nota:* Para habilitar mi motor de Inteligencia Artificial avanzado (capaz de razonar logicamente sobre cualquier duda), por favor haz clic en el engranaje ui de arriba e introduce tu clave API de Gemini.`;
-            } else {
-                reply = `Entiendo tu consulta sobre tus finanzas en **${periodName}**, pero no puedo darte una respuesta detallada con mi motor local.\n\n` +
-                        `**Por favor, configura tu API Key de Gemini** haciendo clic en el engranaje ui de la cabecera. Es gratuita y me permitir! usar inteligencia artificial avanzada para analizar detalladamente tu consulta y darte una recomendacion experta.`;
+    // 1. Intentar vía Serverless Endpoint (/api/copilot) con API Key del servidor (Vercel)
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 14000);
+    try {
+        const serverResp = await fetch('/api/copilot', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ systemPrompt, userMessage, history }),
+            signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (serverResp.ok) {
+            const data = await serverResp.json();
+            if (data && data.reply) {
+                return { reply: data.reply, mode: 'ai' };
             }
-            
-            appendCopilotMessage('assistant', reply);
+        } else {
+            const errBody = await serverResp.json().catch(() => ({}));
+            // Si falta clave en servidor (ej. entorno local estático), probar clave opcional local si existe
+            if (errBody.error === 'NO_SERVER_KEY' || serverResp.status === 404) {
+                const localKey = (localStorage.getItem('copilot_api_key') || DEFAULT_GEMINI_KEY || '').trim();
+                if (localKey) {
+                    const directReply = await callGeminiAPI(localKey, systemPrompt, userMessage, history);
+                    return { reply: directReply, mode: 'ai' };
+                }
+            }
         }
-    } catch (err) {
-        removeTypingBubble();
-        appendCopilotMessage('assistant', ` Ocurrio un error al procesar tu consulta: *${err.message}*.\n\nPor favor, verifica tu conexion a Internet o revisa que tu clave API de Gemini configurada sea correcta.`);
+    } catch (_) {
+        clearTimeout(timeoutId);
+        // Si falla la red o el endpoint no existe en localhost, intentar clave opcional local si existe
+        const localKey = (localStorage.getItem('copilot_api_key') || DEFAULT_GEMINI_KEY || '').trim();
+        if (localKey && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+            try {
+                const directReply = await callGeminiAPI(localKey, systemPrompt, userMessage, history);
+                return { reply: directReply, mode: 'ai' };
+            } catch (_) {}
+        }
+    }
+
+    // 2. Respaldo inteligente garantizado (sin API key, sin internet, error HTTP o límite de tokens 429)
+    return {
+        reply: generateSmartOfflineReply(userMessage, ctx),
+        mode: (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'local'
+    };
+}
+
+async function handleCopilotSendMessage(e) {
+    e.preventDefault();
+
+    const messageInput = document.getElementById('copilot-message-input');
+    if (!messageInput) return;
+
+    const text = messageInput.value.trim();
+    if (!text) return;
+
+    // Mostrar mensaje del usuario y registrar en historial
+    appendCopilotMessage('user', text);
+    messageInput.value = '';
+    messageInput.disabled = true;
+
+    showTypingBubble();
+
+    const ctx = buildCopilotPeriodContext();
+    const priorHistory = copilotMessages.slice(0, -1).slice(-8);
+
+    try {
+        const result = await requestCopilotResponse(ctx, text, priorHistory);
+        updateCopilotStatusBadge(result.mode);
+        appendCopilotMessage('assistant', result.reply);
+    } catch (_) {
+        updateCopilotStatusBadge('local');
+        appendCopilotMessage('assistant', generateSmartOfflineReply(text, ctx));
     } finally {
         messageInput.disabled = false;
         messageInput.focus();
     }
 }
 
-async function callGeminiAPI(apiKey, prompt, userMessage) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-    
+async function callGeminiAPI(apiKey, prompt, userMessage, history = []) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+
+    const contents = [];
+    for (const item of history.slice(-8)) {
+        if (!item || !item.text) continue;
+        contents.push({
+            role: item.role === 'model' ? 'model' : 'user',
+            parts: [{ text: item.text }]
+        });
+    }
+    contents.push({
+        role: 'user',
+        parts: [{ text: userMessage }]
+    });
+
     const response = await fetch(url, {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey
         },
         body: JSON.stringify({
-            contents: [
-                {
-                    parts: [
-                        { text: prompt + "\n\nPregunta del usuario:\n" + userMessage }
-                    ]
-                }
-            ],
+            systemInstruction: { parts: [{ text: prompt }] },
+            contents,
             generationConfig: {
                 temperature: 0.3,
-                maxOutputTokens: 1000
-            },
-            safetySettings: [
-                {
-                    category: "HARM_CATEGORY_HARASSMENT",
-                    threshold: "BLOCK_NONE"
-                },
-                {
-                    category: "HARM_CATEGORY_HATE_SPEECH",
-                    threshold: "BLOCK_NONE"
-                },
-                {
-                    category: "HARM_CATEGORY_SEXUALLY_EXPLICIT",
-                    threshold: "BLOCK_NONE"
-                },
-                {
-                    category: "HARM_CATEGORY_DANGEROUS_CONTENT",
-                    threshold: "BLOCK_NONE"
-                }
-            ]
+                maxOutputTokens: 900
+            }
         })
     });
-    
+
     if (!response.ok) {
         const errData = await response.json().catch(() => ({}));
-        console.error('Error de API de Gemini:', errData);
         throw new Error(errData.error?.message || `HTTP ${response.status}`);
     }
-    
+
     const data = await response.json();
     const parts = data.candidates?.[0]?.content?.parts;
     if (!parts || parts.length === 0) {
-        throw new Error('No se recibio texto del modelo.');
+        throw new Error('No se recibió texto del modelo.');
     }
-    
-    const responseText = parts.map(p => p.text).join('');
-    return responseText.trim();
+
+    return parts.map(p => p.text || '').join('').trim();
 }
 
 // --- SELECTOR DE IDIOMA PERSONALIZADO (GOOGLE TRANSLATE - COOKIE + RELOAD) ---

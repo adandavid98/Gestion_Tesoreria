@@ -2156,13 +2156,13 @@ html:not(.dark) .actions-chevron-pill {
 
 /* Cabecera del Chat */
 .copilot-header {
-    background-color: var(--primary-color);
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
     color: #ffffff;
     padding: 16px 20px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
 .copilot-header-info {
@@ -2172,14 +2172,15 @@ html:not(.dark) .actions-chevron-pill {
 }
 
 .copilot-avatar {
-    font-size: 1.5rem;
     width: 40px;
     height: 40px;
-    background-color: rgba(255, 255, 255, 0.2);
+    background-color: rgba(255, 255, 255, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
+    color: #ffffff;
 }
 
 .copilot-header-info h3 {
@@ -2191,19 +2192,23 @@ html:not(.dark) .actions-chevron-pill {
 
 .status-indicator {
     font-size: 0.75rem;
-    opacity: 0.85;
+    opacity: 0.9;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
 }
 
 .status-indicator::before {
     content: '';
     display: inline-block;
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
     border-radius: 50%;
     background-color: #10b981;
+}
+
+.status-indicator.offline::before {
+    background-color: #f59e0b;
 }
 
 .copilot-header-actions {
@@ -2326,14 +2331,24 @@ html.dark .copilot-messages-container {
     padding: 12px 16px;
     border-radius: 14px;
     font-size: 0.9rem;
-    line-height: 1.45;
+    line-height: 1.5;
+    word-break: break-word;
+}
+
+.copilot-message-bubble ul {
+    margin: 6px 0 4px;
+    padding-left: 18px;
+}
+
+.copilot-message-bubble li {
+    margin-bottom: 4px;
 }
 
 .copilot-message.user .copilot-message-bubble {
-    background-color: var(--primary-color);
+    background-color: #4f46e5;
     color: #ffffff;
     border-top-right-radius: 2px;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.15);
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
 }
 
 .copilot-message.assistant .copilot-message-bubble {
@@ -2441,22 +2456,32 @@ html.dark .copilot-messages-container {
 }
 
 /* Ajustes responsivos para móviles */
-@media (max-width: 480px) {
+@media (max-width: 640px) {
     .pf-copilot-chat-window {
         position: fixed;
+        inset: 0;
         bottom: 0;
         right: 0;
         left: 0;
         width: 100%;
-        height: 100%;
+        height: 100dvh;
         max-width: 100%;
-        max-height: 100%;
+        max-height: 100dvh;
         border-radius: 0;
         border: none;
-        z-index: 1001;
+        z-index: 1500;
+    }
+    .copilot-header {
+        padding-top: calc(14px + env(safe-area-inset-top, 0px));
+    }
+    .copilot-input-form {
+        padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     }
     .btn-pf-copilot-toggle {
         z-index: 1002;
+    }
+    .pf-copilot-container.active .btn-pf-copilot-toggle {
+        display: none !important;
     }
 }
 
