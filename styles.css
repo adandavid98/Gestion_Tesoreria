@@ -201,14 +201,23 @@ body {
     margin: -6px -12px;
     border-radius: var(--radius-sm);
     user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
 }
 
-.header-logo:hover {
-    background-color: rgba(255, 255, 255, 0.05);
+@media (hover: hover) and (pointer: fine) {
+    .header-logo:hover {
+        background-color: rgba(255, 255, 255, 0.05);
+    }
+
+    html:not(.dark) .header-logo:hover {
+        background-color: rgba(0, 0, 0, 0.03);
+    }
 }
 
-html:not(.dark) .header-logo:hover {
-    background-color: rgba(0, 0, 0, 0.03);
+.header-logo:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
 }
 
 .header-logo:active {
@@ -3089,6 +3098,25 @@ html:not(.dark) .btn-install-pwa {
         grid-template-columns: 1fr !important;
     }
 
+    html.pwa-standalone #dashboard-container:not(.hidden-element)[data-pwa-active-tab="graficos"] {
+        display: flex;
+        flex-direction: column;
+    }
+
+    html.pwa-standalone #dashboard-container[data-pwa-active-tab="graficos"] .summary-section {
+        order: -1;
+        margin-bottom: 14px;
+    }
+
+    html.pwa-standalone #dashboard-container[data-pwa-active-tab="graficos"] .summary-section .summary-header {
+        margin-bottom: 0;
+        justify-content: flex-end;
+    }
+
+    html.pwa-standalone #dashboard-container[data-pwa-active-tab="graficos"] .summary-section .summary-header h2 {
+        display: none !important;
+    }
+
     html.pwa-standalone #dashboard-container[data-pwa-active-tab="acciones"] .t-header-section,
     html.pwa-standalone #dashboard-container[data-pwa-active-tab="acciones"] .form-section,
     html.pwa-standalone #dashboard-container[data-pwa-active-tab="acciones"] .t-charts-grid,
@@ -3103,6 +3131,138 @@ html:not(.dark) .btn-install-pwa {
 
     html.pwa-standalone #dashboard-container[data-pwa-active-tab="acciones"] #t-actions-section .actions-collapse-body {
         grid-template-rows: 1fr !important;
+    }
+
+    /* --- MENÚ PRINCIPAL SIN SCROLL EN PWA MÓVIL --- */
+    html.pwa-standalone body.menu-view .app-container {
+        min-height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(12px + env(safe-area-inset-bottom, 0px));
+        gap: 12px;
+    }
+
+    html.pwa-standalone body.menu-view .main-footer {
+        display: none !important;
+    }
+
+    html.pwa-standalone body.menu-view .menu-section {
+        min-height: 0;
+        flex: 1;
+        padding: 4px 0;
+        justify-content: center;
+    }
+
+    html.pwa-standalone body.menu-view .menu-header {
+        margin-bottom: 16px;
+    }
+
+    html.pwa-standalone body.menu-view .menu-header h2 {
+        font-size: 1.28rem;
+        line-height: 1.25;
+        margin-bottom: 6px;
+    }
+
+    html.pwa-standalone body.menu-view .menu-header p {
+        font-size: 0.82rem;
+        line-height: 1.35;
+    }
+
+    html.pwa-standalone body.menu-view .menu-grid {
+        gap: 12px;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card {
+        flex-direction: row;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 14px;
+        box-shadow: var(--shadow-sm);
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card:hover {
+        transform: none;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card:active {
+        transform: scale(0.985);
+    }
+
+    html.pwa-standalone body.menu-view .menu-card-icon-wrapper {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 0;
+        flex-shrink: 0;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card-icon-wrapper svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card-info h3 {
+        font-size: 1.05rem;
+        margin-bottom: 4px;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card-info p {
+        font-size: 0.78rem;
+        line-height: 1.35;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card-arrow {
+        position: static;
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+        opacity: 0.85;
+    }
+
+    html.pwa-standalone body.menu-view .menu-card-arrow svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    /* --- LOGIN CON GOOGLE SIN SCROLL EN PWA MÓVIL --- */
+    html.pwa-standalone body.login-view .app-container {
+        min-height: 100dvh;
+        max-height: 100dvh;
+        overflow: hidden;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 16px calc(12px + env(safe-area-inset-bottom, 0px));
+        gap: 12px;
+    }
+
+    html.pwa-standalone body.login-view .main-footer {
+        display: none !important;
+    }
+
+    html.pwa-standalone body.login-view .login-section {
+        min-height: 0;
+        flex: 1;
+        padding: 0;
+    }
+
+    html.pwa-standalone body.login-view .login-card {
+        padding: 24px 20px;
+        gap: 16px;
+    }
+
+    html.pwa-standalone body.login-view .login-card-header {
+        margin-bottom: 0;
+    }
+
+    html.pwa-standalone body.login-view .login-card h2 {
+        font-size: 1.25rem;
+    }
+
+    html.pwa-standalone body.login-view .login-card p {
+        font-size: 0.84rem;
     }
 }
 

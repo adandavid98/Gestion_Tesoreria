@@ -3621,6 +3621,7 @@ function setupEventListeners() {
     }
     if (headerLogo) {
         headerLogo.addEventListener('click', () => {
+            headerLogo.blur();
             if (currentUser) {
                 showModule('menu');
             }
@@ -7865,6 +7866,7 @@ function syncPwaBottomDockVisibility() {
     }
     if (document.body) {
         document.body.classList.toggle('pwa-dock-visible', shouldShow);
+        document.body.classList.toggle('menu-view', Boolean(currentUser) && currentModule === 'menu');
     }
 }
 
