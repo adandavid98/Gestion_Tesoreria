@@ -1,6 +1,7 @@
 const GEMINI_MODELS = [
-    process.env.GEMINI_MODEL || 'gemini-2.5-flash',
-    'gemini-2.0-flash'
+    process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    'gemini-3-flash-preview',
+    'gemini-2.5-flash'
 ];
 
 module.exports = async (req, res) => {
