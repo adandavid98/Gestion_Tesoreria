@@ -1,5 +1,7 @@
 const GEMINI_MODELS = [
     process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
+    'gemini-3.5-flash-lite',
+    'gemini-3.5-flash',
     'gemini-3.8-flash',
     'gemini-2.5-flash'
 ];
@@ -52,7 +54,6 @@ module.exports = async (req, res) => {
     const payload = {
         contents,
         generationConfig: {
-            temperature: 0.3,
             maxOutputTokens: 900
         }
     };
@@ -68,7 +69,7 @@ module.exports = async (req, res) => {
 
     for (const model of [...new Set(GEMINI_MODELS)]) {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 12000);
+        const timeoutId = setTimeout(() => controller.abort(), 8500);
 
         try {
             const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
@@ -88,17 +89,12 @@ module.exports = async (req, res) => {
                 lastStatus = response.status;
                 lastMessage = errData.error?.message || `HTTP_${response.status}`;
 
-                if (response.status === 429) {
-                    return res.status(429).json({
-                        error: 'QUOTA_EXCEEDED',
-                        detail: lastMessage,
-                        fallback: true
-                    });
+                // Solo detener de inmediato si la clave no es válida o no tiene permisos
+                if (response.status === 401 || response.status === 403) {
+                    break;
                 }
-                if (response.status === 404 || response.status === 400) {
-                    continue;
-                }
-                break;
+                // Reintentar con el siguiente modelo ante 400, 404, 429 (cuota) o 5xx (alta demanda/temporal)
+                continue;
             }
 
             const data = await response.json();

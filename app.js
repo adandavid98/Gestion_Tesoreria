@@ -7463,7 +7463,7 @@ Reglas de comportamiento:
 
     // 1. Intentar vía Serverless Endpoint (/api/copilot) con API Key del servidor (Vercel)
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 14000);
+    const timeoutId = setTimeout(() => controller.abort(), 22000);
     try {
         const serverResp = await fetch('/api/copilot', {
             method: 'POST',
