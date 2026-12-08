@@ -3144,14 +3144,14 @@ html:not(.dark) .btn-install-pwa {
         margin: 0 !important;
     }
 
-    /* --- MENÚ PRINCIPAL OPCIÓN 2 (HORIZONTAL AMPLIA SIN SCROLL) --- */
+    /* --- MENÚ PRINCIPAL OPCIÓN 2 (HORIZONTAL AMPLIA 780px SIN SCROLL) --- */
     html.pwa-standalone body.menu-view .app-container {
         height: 100dvh;
         min-height: 100dvh;
         max-height: 100dvh;
         overflow: hidden;
-        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(16px + env(safe-area-inset-bottom, 0px));
-        gap: 14px;
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px calc(18px + env(safe-area-inset-bottom, 0px));
+        gap: 16px;
     }
 
     html.pwa-standalone body.menu-view .main-footer {
@@ -3161,28 +3161,28 @@ html:not(.dark) .btn-install-pwa {
     html.pwa-standalone body.menu-view .menu-section {
         min-height: 0;
         flex: 1;
-        padding: 4px 0 6px;
+        padding: 6px 0 10px;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 16px;
+        gap: 20px;
     }
 
     html.pwa-standalone body.menu-view .menu-header {
         margin-bottom: 0;
-        padding-top: 4px;
+        padding-top: 8px;
         flex-shrink: 0;
     }
 
     html.pwa-standalone body.menu-view .menu-header h2 {
-        font-size: clamp(1.375rem, 5.8vw, 1.65rem);
-        line-height: 1.2;
-        margin-bottom: 6px;
+        font-size: 1.625rem;
+        line-height: 1.18;
+        margin-bottom: 8px;
     }
 
     html.pwa-standalone body.menu-view .menu-header p {
-        font-size: clamp(0.82rem, 3.4vw, 0.9rem);
-        line-height: 1.38;
+        font-size: 0.9rem;
+        line-height: 1.45;
     }
 
     html.pwa-standalone body.menu-view .menu-grid {
@@ -3190,7 +3190,7 @@ html:not(.dark) .btn-install-pwa {
         min-height: 0;
         display: flex;
         flex-direction: column;
-        gap: 14px;
+        gap: 16px;
     }
 
     html.pwa-standalone body.menu-view .menu-card {
@@ -3199,7 +3199,7 @@ html:not(.dark) .btn-install-pwa {
         flex-direction: row;
         align-items: center;
         gap: 16px;
-        padding: clamp(18px, 3vh, 24px) 18px;
+        padding: 24px 20px;
         border-radius: 20px;
         box-shadow: var(--shadow-sm);
         -webkit-tap-highlight-color: transparent;
@@ -3214,16 +3214,16 @@ html:not(.dark) .btn-install-pwa {
     }
 
     html.pwa-standalone body.menu-view .menu-card-icon-wrapper {
-        width: clamp(50px, 13.5vw, 58px);
-        height: clamp(50px, 13.5vw, 58px);
+        width: 64px;
+        height: 64px;
         border-radius: 16px;
         margin-bottom: 0;
         flex-shrink: 0;
     }
 
     html.pwa-standalone body.menu-view .menu-card-icon-wrapper svg {
-        width: clamp(24px, 6.5vw, 28px);
-        height: clamp(24px, 6.5vw, 28px);
+        width: 30px;
+        height: 30px;
     }
 
     html.pwa-standalone body.menu-view .menu-card-info {
@@ -3232,26 +3232,51 @@ html:not(.dark) .btn-install-pwa {
     }
 
     html.pwa-standalone body.menu-view .menu-card-info h3 {
-        font-size: clamp(1.125rem, 4.6vw, 1.28rem);
-        margin-bottom: 6px;
+        font-size: 1.25rem;
+        margin-bottom: 8px;
     }
 
     html.pwa-standalone body.menu-view .menu-card-info p {
-        font-size: clamp(0.8rem, 3.4vw, 0.88rem);
-        line-height: 1.45;
+        font-size: 0.875rem;
+        line-height: 1.5;
     }
 
     html.pwa-standalone body.menu-view .menu-card-arrow {
         position: static;
-        width: 36px;
-        height: 36px;
+        width: 38px;
+        height: 38px;
         flex-shrink: 0;
         opacity: 0.85;
     }
 
     html.pwa-standalone body.menu-view .menu-card-arrow svg {
-        width: 17px;
-        height: 17px;
+        width: 18px;
+        height: 18px;
+    }
+
+    @media (max-height: 700px) {
+        html.pwa-standalone body.menu-view .menu-header h2 {
+            font-size: 1.375rem;
+        }
+        html.pwa-standalone body.menu-view .menu-card {
+            padding: 16px 16px;
+        }
+        html.pwa-standalone body.menu-view .menu-card-icon-wrapper {
+            width: 50px;
+            height: 50px;
+        }
+        html.pwa-standalone body.menu-view .menu-card-icon-wrapper svg {
+            width: 24px;
+            height: 24px;
+        }
+        html.pwa-standalone body.menu-view .menu-card-info h3 {
+            font-size: 1.125rem;
+            margin-bottom: 4px;
+        }
+        html.pwa-standalone body.menu-view .menu-card-info p {
+            font-size: 0.8rem;
+            line-height: 1.38;
+        }
     }
 
     /* --- LOGIN CON GOOGLE SIN SCROLL EN PWA MÓVIL --- */
