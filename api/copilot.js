@@ -1,6 +1,6 @@
 const GEMINI_MODELS = [
-    process.env.GEMINI_MODEL || 'gemini-3.8-flash',
-    'gemini-3-flash-preview',
+    process.env.GEMINI_MODEL || 'gemini-3-flash-preview',
+    'gemini-3.8-flash',
     'gemini-2.5-flash'
 ];
 

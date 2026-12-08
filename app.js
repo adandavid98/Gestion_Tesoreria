@@ -7541,7 +7541,7 @@ async function handleCopilotSendMessage(e) {
 }
 
 async function callGeminiAPI(apiKey, prompt, userMessage, history = []) {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
 
     const contents = [];
     for (const item of history.slice(-8)) {
